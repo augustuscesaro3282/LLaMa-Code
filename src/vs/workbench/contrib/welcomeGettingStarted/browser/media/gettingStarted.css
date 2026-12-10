@@ -23,6 +23,93 @@
 	outline: none;
 }
 
+.monaco-workbench .llama-signed-out-screen {
+	position: fixed;
+	inset: 0;
+	z-index: 10000;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	background: var(--vscode-editor-background);
+	color: var(--vscode-foreground);
+	font-family: inherit;
+}
+
+.llama-signed-out-hero {
+	box-sizing: border-box;
+	width: min(100%, 560px);
+	padding: 48px 32px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+}
+
+.llama-signed-out-logo {
+	width: 88px;
+	height: 88px;
+	margin-bottom: 26px;
+}
+
+.llama-signed-out-hero h1 {
+	margin: 0;
+	font-size: clamp(28px, 3vw, 40px);
+	font-weight: 500;
+	letter-spacing: -0.035em;
+	line-height: 1.15;
+}
+
+.llama-signed-out-hero p {
+	max-width: 34rem;
+	margin: 16px 0 0;
+	color: var(--vscode-descriptionForeground);
+	font-size: 15px;
+	line-height: 1.6;
+}
+
+.llama-signed-out-sign-in {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	margin-top: 30px;
+	min-height: 44px;
+	padding: 10px 28px;
+	border: 0;
+	border-radius: 9999px;
+	background: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+	font: inherit;
+	font-size: 14px;
+	font-weight: 600;
+	cursor: pointer;
+	transition: background-color 120ms ease;
+}
+
+.llama-signed-out-sign-in:hover {
+	background: var(--vscode-button-hoverBackground);
+}
+
+.llama-signed-out-sign-in-arrow {
+	display: inline-block;
+	transition: transform 160ms ease;
+}
+
+.llama-signed-out-sign-in:hover .llama-signed-out-sign-in-arrow,
+.llama-signed-out-sign-in:focus-visible .llama-signed-out-sign-in-arrow {
+	transform: translateX(4px);
+}
+
+.monaco-workbench.monaco-reduce-motion .llama-signed-out-sign-in-arrow {
+	transition: none;
+}
+
+.llama-signed-out-sign-in:focus-visible {
+	outline: 2px solid var(--vscode-focusBorder);
+	outline-offset: 3px;
+}
+
 .monaco-workbench .part.editor > .content .gettingStartedContainer:focus-visible {
 	outline: var(--vscode-strokeThickness) solid var(--vscode-focusBorder);
 	outline-offset: -1px;
@@ -98,6 +185,70 @@
 
 .monaco-workbench .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories {
 	padding: 12px 24px;
+}
+
+
+.monaco-workbench .part.editor > .content .gettingStartedContainer.signed-out-welcome .meta-ai-welcome {
+	box-sizing: border-box;
+	width: min(100%, 560px);
+	padding: 48px 32px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+}
+
+.monaco-workbench .part.editor > .content .gettingStartedContainer.signed-out-welcome .meta-ai-welcome-logo {
+	width: 88px;
+	height: 88px;
+	margin-bottom: 26px;
+}
+
+.monaco-workbench .part.editor > .content .gettingStartedContainer.signed-out-welcome .meta-ai-welcome-title {
+	margin: 0;
+	padding: 0;
+	color: var(--vscode-foreground);
+	font-size: clamp(28px, 3vw, 40px);
+	font-weight: 500;
+	letter-spacing: -0.035em;
+	line-height: 1.15;
+	white-space: normal;
+}
+
+.monaco-workbench .part.editor > .content .gettingStartedContainer.signed-out-welcome .meta-ai-welcome-description {
+	max-width: 34rem;
+	margin: 16px 0 0;
+	color: var(--vscode-descriptionForeground);
+	font-size: 15px;
+	line-height: 1.6;
+}
+
+.monaco-workbench .part.editor > .content .gettingStartedContainer.signed-out-welcome .meta-ai-welcome-sign-in {
+	margin-top: 30px;
+	min-height: 44px;
+	padding: 10px 28px;
+	border: 0;
+	border-radius: 9999px;
+	background: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+	font: inherit;
+	font-size: 14px;
+	font-weight: 600;
+	cursor: pointer;
+	transition: background-color 120ms ease, transform 120ms ease;
+}
+
+.monaco-workbench .part.editor > .content .gettingStartedContainer.signed-out-welcome .meta-ai-welcome-sign-in:hover {
+	background: var(--vscode-button-hoverBackground);
+}
+
+.monaco-workbench .part.editor > .content .gettingStartedContainer.signed-out-welcome .meta-ai-welcome-sign-in:active {
+	transform: translateY(1px);
+}
+
+.monaco-workbench .part.editor > .content .gettingStartedContainer.signed-out-welcome .meta-ai-welcome-sign-in:focus-visible {
+	outline: 2px solid var(--vscode-focusBorder);
+	outline-offset: 3px;
 }
 
 /* duplicated until the getting-started specific setting is removed */

@@ -13,7 +13,7 @@ import { onUnexpectedError } from '../../../../base/common/errors.js';
 import { IWorkspaceContextService, UNKNOWN_EMPTY_WINDOW_WORKSPACE, WorkbenchState } from '../../../../platform/workspace/common/workspace.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { ILifecycleService, LifecyclePhase, StartupKind } from '../../../services/lifecycle/common/lifecycle.js';
-import { Disposable, } from '../../../../base/common/lifecycle.js';
+import { Disposable, toDisposable } from '../../../../base/common/lifecycle.js';
 import { IFileService } from '../../../../platform/files/common/files.js';
 import { joinPath } from '../../../../base/common/resources.js';
 import { IWorkbenchLayoutService, Parts } from '../../../services/layout/browser/layoutService.js';
@@ -35,6 +35,9 @@ import { isWeb } from '../../../../base/common/platform.js';
 import { IOnboardingService } from '../../welcomeOnboarding/common/onboardingService.js';
 import { ONBOARDING_STORAGE_KEY } from '../../welcomeOnboarding/common/onboardingTypes.js';
 import { IChatEntitlementService } from '../../../services/chat/common/chatEntitlementService.js';
+import { IDefaultAccountService } from '../../../../platform/defaultAccount/common/defaultAccount.js';
+import { $, addDisposableListener } from '../../../../base/browser/dom.js';
+import { FileAccess } from '../../../../base/common/network.js';
 
 export const restoreWalkthroughsConfigurationKey = 'workbench.welcomePage.restorableWalkthroughs';
 export type RestoreWalkthroughsConfigurationValue = { folder: string; category?: string; step?: string };
@@ -97,6 +100,7 @@ export class StartupPageRunnerContribution extends Disposable implements IWorkbe
 		@IContextKeyService private readonly contextKeyService: IContextKeyService,
 		@IOnboardingService private readonly onboardingService: IOnboardingService,
 		@IChatEntitlementService private readonly chatEntitlementService: IChatEntitlementService,
+		@IDefaultAccountService private readonly defaultAccountService: IDefaultAccountService,
 	) {
 		super();
 
@@ -135,6 +139,11 @@ export class StartupPageRunnerContribution extends Disposable implements IWorkbe
 			return;
 		}
 
+		if (this.contextService.getWorkbenchState() === WorkbenchState.EMPTY && !(await this.defaultAccountService.getDefaultAccount())) {
+			this.showSignedOutWelcome();
+			return;
+		}
+
 		const enabled = isStartupPageEnabled(this.configurationService, this.contextService, this.environmentService);
 		if (enabled && this.lifecycleService.startupKind !== StartupKind.ReloadedWindow) {
 
@@ -151,6 +160,57 @@ export class StartupPageRunnerContribution extends Disposable implements IWorkbe
 				}
 			}
 		}
+	}
+
+	private showSignedOutWelcome(): void {
+		const workbench = this.layoutService.getContainer(mainWindow);
+		const screen = $('.llama-signed-out-screen', { role: 'main', 'aria-labelledby': 'llama-signed-out-title' });
+		const hero = $('.llama-signed-out-hero');
+		const logo = $('img.llama-signed-out-logo', { alt: localize('metaAiLogoAlt', "Meta AI logo") });
+		logo.src = FileAccess.asBrowserUri('vs/workbench/contrib/welcomeGettingStarted/browser/media/meta-ai-logo.svg').toString(true);
+		const title = $('h1', { id: 'llama-signed-out-title' }, localize('signedOutWelcomeTitle', "Welcome to Llama Code"));
+		const description = $('p', {}, localize('signedOutWelcomeDescription', "Sign in to start building with Llama Code."));
+		const signInButton = $('button.llama-signed-out-sign-in', { type: 'button' },
+			$('span.llama-signed-out-sign-in-label', {}, localize('signedOutWelcomeSignIn', "Sign in")),
+			$('span.llama-signed-out-sign-in-arrow', { 'aria-hidden': 'true' }, '→'));
+		hero.append(logo, title, description, signInButton);
+		screen.appendChild(hero);
+		workbench.appendChild(screen);
+		signInButton.focus();
+		let resumed = false;
+		const revealWorkbench = () => {
+			if (resumed) {
+				return;
+			}
+			resumed = true;
+			screen.remove();
+			this.run().then(undefined, onUnexpectedError);
+		};
+		this._register(toDisposable(() => screen.remove()));
+		this._register(this.defaultAccountService.onDidChangeDefaultAccount(account => {
+			if (account) {
+				revealWorkbench();
+			}
+		}));
+		this._register(addDisposableListener(signInButton, 'click', async () => {
+			signInButton.disabled = true;
+			try {
+				const account = await this.defaultAccountService.signIn();
+				if (account) {
+					revealWorkbench();
+				}
+			} catch (error) {
+				this.notificationService.error(error instanceof Error ? error.message : String(error));
+			} finally {
+				signInButton.disabled = false;
+			}
+		}));
+		this._register(addDisposableListener(screen, 'keydown', event => {
+			if (event.key === 'Tab') {
+				event.preventDefault();
+				signInButton.focus();
+			}
+		}));
 	}
 
 	private tryOpenWalkthroughForFolder(): boolean {
