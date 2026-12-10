@@ -72,7 +72,7 @@ suite('localModelProvider selection', () => {
 				[CopilotCliConfigKey.LocalModelEnabled]: true,
 				[CopilotCliConfigKey.LocalModelUseInAuto]: true,
 				[CopilotCliConfigKey.LocalModelAccountGate]: true,
-				[CopilotCliConfigKey.LocalModelLlamaServerPath]: '  C:\\tools\\llama-server.exe ',
+				[CopilotCliConfigKey.LocalModelLLaMaServerPath]: '  C:\\tools\\llama-server.exe ',
 			})),
 		}, {
 			defaults: { enabled: false, useInAuto: false, accountGate: false, llamaServerPath: undefined },

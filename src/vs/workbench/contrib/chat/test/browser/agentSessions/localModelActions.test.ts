@@ -21,7 +21,7 @@ suite('LocalModelContextKeys', () => {
 		const offered = createStatus([offeredFamily]);
 		const busy = createStatus([
 			{ ...installedFamily, install: { ...installedFamily.install!, update: { contentId: 'c2', downloadBytes: 1 } } },
-			{ ...otherFamily, operation: { id: 'op', kind: 'update', state: 'error', resumeOnStartup: false, error: { code: 'runtimeTooOld', message: 'Too old', actions: ['getLlamaCpp', 'openSettings', 'retry'] } } },
+			{ ...otherFamily, operation: { id: 'op', kind: 'update', state: 'error', resumeOnStartup: false, error: { code: 'runtimeTooOld', message: 'Too old', actions: ['getLLaMaCpp', 'openSettings', 'retry'] } } },
 			{ ...offeredFamily, familyId: 'paused', operation: { id: 'op2', kind: 'setup', state: 'paused', pausedReason: 'user', resumeOnStartup: false } },
 		], { active: { familyId: installedFamily.familyId, contentId: 'c1', servingGeneration: 1, server: 'ready' } });
 

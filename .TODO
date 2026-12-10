@@ -1,4 +1,4 @@
-# Llama Code — Codebase Orientation and Handoff
+# LLaMa Code — Codebase Orientation and Handoff
 
 Updated: 2026-11-17
 
@@ -6,7 +6,7 @@ This file is the working handoff for future contributors and agents. Read it tog
 
 ## Product intent
 
-Build Llama Code as an independently branded, open-source, AI-native desktop IDE based on this Code - OSS checkout. Meta Llama is the first-class/default model ecosystem, while other cloud and local providers remain supported. Lasso is intended as an integrated visual workflow: connect to a running app, select an element, map it to source, request a change, apply it through a controlled agent, and inspect the result.
+Build LLaMa Code as an independently branded, open-source, AI-native desktop IDE based on this Code - OSS checkout. Meta LLaMa is the first-class/default model ecosystem, while other cloud and local providers remain supported. Lasso is intended as an integrated visual workflow: connect to a running app, select an element, map it to source, request a change, apply it through a controlled agent, and inspect the result.
 
 `SPEC.md` is the current product and technical specification. Its roadmap is a proposed direction, not proof that these features already exist here.
 
@@ -40,10 +40,10 @@ Other targets have different paths: `src/cli.ts` / `src/bootstrap-cli.ts` start 
 
 ## Existing AI and extension seams
 
-- `extensions/copilot` contains a mature chat, model, inline completion, and agent implementation and is declared as `copilot-chat` in its extension manifest. It is a large product integration with its own provider/auth/model logic, not a provider-neutral Llama Code gateway by itself.
+- `extensions/copilot` contains a mature chat, model, inline completion, and agent implementation and is declared as `copilot-chat` in its extension manifest. It is a large product integration with its own provider/auth/model logic, not a provider-neutral LLaMa Code gateway by itself.
 - `src/vs/workbench/contrib/chat` contains shared workbench chat UI and infrastructure. Prefer extension APIs or established workbench contribution points for new features; do not couple unrelated workbench modules to Copilot internals.
-- `product.json` currently names the default chat agent as GitHub Copilot. An independent Llama Code distribution will need deliberate product metadata/default-extension decisions.
-- The root `package.json` currently contains Anthropic, Copilot SDK, OpenAI Codex, MCP and related AI dependencies, but dependency presence alone does not mean Llama provider support or a product-neutral model gateway exists.
+- `product.json` currently names the default chat agent as GitHub Copilot. An independent LLaMa Code distribution will need deliberate product metadata/default-extension decisions.
+- The root `package.json` currently contains Anthropic, Copilot SDK, OpenAI Codex, MCP and related AI dependencies, but dependency presence alone does not mean LLaMa provider support or a product-neutral model gateway exists.
 - Search results show no existing Lasso product implementation. Treat the browser connection, element selection, source mapping, and visual editing workflow as new work until a deeper search demonstrates otherwise.
 
 ## Initial implementation guidance
@@ -54,15 +54,15 @@ For Lasso, define a narrow browser-to-IDE protocol before implementing the UI: c
 
 ## Working notes / current state
 
-- No Llama Code-specific implementation was found during this initial orientation. The spec is aspirational; verify claims with targeted code searches before assigning feature tasks.
+- No LLaMa Code-specific implementation was found during this initial orientation. The spec is aspirational; verify claims with targeted code searches before assigning feature tasks.
 - Current `product.json` branding and default-chat metadata remain Code - OSS/Copilot.
 - The worktree was already dirty when this orientation began: `package.json` has pre-existing additions to `workspaces`, `overrides`, and `patchedDependencies`; `SPEC.md` is untracked. Do not revert or rewrite those changes as part of unrelated work.
 - No tests or builds were run for this documentation/orientation task.
 
 ## Next work to plan (not yet broken into development phases)
 
-- Map the existing chat/model provider extension points in more detail and choose the initial Llama integration seam.
-- Audit `product.json`, built-in extension configuration, and packaging metadata needed for an independent Llama Code identity.
-- Decide MVP scope and provider priorities, including what “Llama-first” means in defaults and model selection.
+- Map the existing chat/model provider extension points in more detail and choose the initial LLaMa integration seam.
+- Audit `product.json`, built-in extension configuration, and packaging metadata needed for an independent LLaMa Code identity.
+- Decide MVP scope and provider priorities, including what “LLaMa-first” means in defaults and model selection.
 - Research the intended Lasso implementation/browser mechanism and define the secure local protocol and source-mapping limits.
 - Convert the decisions above into phased milestones with owners, dependencies, acceptance criteria, and focused validation.

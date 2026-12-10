@@ -9,15 +9,15 @@ import * as os from 'os';
 import * as path from '../../../../../../base/common/path.js';
 import { localize } from '../../../../../../nls.js';
 import type { ILogService } from '../../../../../log/common/log.js';
-import { LocalModelLlamaServerPathSettingId, type ILocalModelErrorV1, type ILocalModelRuntimeV1, type LocalModelErrorAction } from '../../../../common/localModel.js';
+import { LocalModelLLaMaServerPathSettingId, type ILocalModelErrorV1, type ILocalModelRuntimeV1, type LocalModelErrorAction } from '../../../../common/localModel.js';
 import { dropCredentialEntries, reportDroppedStorageEntries } from '../../../../common/logRedaction.js';
 import type { IAgentHostStorageService } from '../../../agentHostStorageService.js';
 import { DFLASH_SPEC_TYPE, LLAMA_API_KEY_ENV, LLAMA_ARCHITECTURE_FIRST_BUILDS, LLAMA_ARCHITECTURE_NAME_MAX_LENGTH, LLAMA_SERVER_HELP_OUTPUT_CAP_BYTES, LLAMA_SERVER_PROBE_OUTPUT_CAP_BYTES, LLAMA_SERVER_PROBE_TIMEOUT_MS, OPTIONAL_SPEC_FLAGS, REQUIRED_DRAFT_LLAMA_SERVER_FLAGS, REQUIRED_LLAMA_SERVER_FLAGS } from './constants.js';
 import { toTelemetryArchitecture } from './downloader.js';
 import { buildSyntheticGguf } from './gguf.js';
-import type { ILlamaServerFlagSupport } from './llamaPreset.js';
+import type { ILLaMaServerFlagSupport } from './llamaPreset.js';
 import { NodeProcessRunner, type IProcessRunner, type IProcessRunResult } from './processRunner.js';
-import { parseListDevicesOutput, type ILlamaDevice } from './servingProfile.js';
+import { parseListDevicesOutput, type ILLaMaDevice } from './servingProfile.js';
 
 /*
  * llama.cpp runtime. VS Code never downloads, installs or redistributes llama.cpp: it runs only the qualified
@@ -27,7 +27,7 @@ import { parseListDevicesOutput, type ILlamaDevice } from './servingProfile.js';
 // #region `--version` and `--help`
 
 /** Parsed `llama-server --version`. */
-export interface ILlamaServerVersion {
+export interface ILLaMaServerVersion {
 	/** The first version token, for example `0.6.0-dev` or `6123`. */
 	readonly version: string;
 	/** llama.cpp build number (`b<build>`), when present. */
@@ -36,7 +36,7 @@ export interface ILlamaServerVersion {
 }
 
 /** Parses `--version` output in every known format, including Homebrew semver builds. Pure. */
-export function parseLlamaServerVersion(output: string): ILlamaServerVersion | undefined {
+export function parseLLaMaServerVersion(output: string): ILLaMaServerVersion | undefined {
 	const match = /^\s*version:\s*(?<version>[^\s(]+)\s*(?:\((?<inner>[^)]*)\))?/im.exec(output);
 	if (!match?.groups) {
 		return undefined;
@@ -59,13 +59,13 @@ export function parseLlamaServerVersion(output: string): ILlamaServerVersion | u
 }
 
 /** Flags and `--spec-type` values listed by `--help`. */
-export interface ILlamaServerHelp {
+export interface ILLaMaServerHelp {
 	readonly flags: ReadonlySet<string>;
 	readonly specTypes: ReadonlySet<string>;
 }
 
 /** Parses `--help`: long flags from each option line's option column (aliases included) and the `--spec-type` values; mentions in prose never count. Pure. */
-export function parseLlamaServerHelp(output: string): ILlamaServerHelp {
+export function parseLLaMaServerHelp(output: string): ILLaMaServerHelp {
 	const flags = new Set<string>();
 	const specTypes = new Set<string>();
 	for (const line of output.split(/\r?\n/)) {
@@ -87,14 +87,14 @@ export function parseLlamaServerHelp(output: string): ILlamaServerHelp {
 	return { flags, specTypes };
 }
 
-export interface ILlamaServerQualification {
+export interface ILLaMaServerQualification {
 	readonly missingFlags: readonly string[];
 	/** `--spec-type` with `draft-dflash` and the companion flags are present. */
 	readonly dflashSupported: boolean;
 }
 
 /** Qualifies a build by capability: every required flag (and `--device-draft` for a draft preset) must be listed; speculative decoding is optional. Pure. */
-export function qualifyLlamaServerHelp(help: ILlamaServerHelp, needsDraft: boolean): ILlamaServerQualification {
+export function qualifyLLaMaServerHelp(help: ILLaMaServerHelp, needsDraft: boolean): ILLaMaServerQualification {
 	const required = needsDraft ? [...REQUIRED_LLAMA_SERVER_FLAGS, ...REQUIRED_DRAFT_LLAMA_SERVER_FLAGS] : REQUIRED_LLAMA_SERVER_FLAGS;
 	return {
 		missingFlags: required.filter(flag => !help.flags.has(flag)),
@@ -113,21 +113,21 @@ const RELEVANT_FLAGS = new Set([
 
 // #region Execution failures
 
-export type LlamaRuntimeErrorCode = 'runtimeBlocked' | 'runtimeLibraryMissing' | 'gpuRuntimeMissing' | 'runtimeTooOld' | 'runtimeNotFound' | 'probeFailed';
+export type LLaMaRuntimeErrorCode = 'runtimeBlocked' | 'runtimeLibraryMissing' | 'gpuRuntimeMissing' | 'runtimeTooOld' | 'runtimeNotFound' | 'probeFailed';
 
 /** NTSTATUS values meaning the image was blocked (Defender ASR, WDAC, AppLocker, SRP, code integrity). */
 const WINDOWS_BLOCKED_STATUSES = new Set([0xC0000428, 0xC0000022, 0xC0000361, 0xC0000362, 0xC0000363, 0xC0000364, 0xC0000372, 0xC0000603, 0xC0000605, 0xC000036A, 0xC000036B]);
 /** NTSTATUS values for a missing/broken DLL dependency. */
 const WINDOWS_LIBRARY_STATUSES = new Set([0xC0000135, 0xC0000139, 0xC000007B, 0xC0000142]);
 
-export interface ILlamaProbeFailure {
-	readonly code: LlamaRuntimeErrorCode;
+export interface ILLaMaProbeFailure {
+	readonly code: LLaMaRuntimeErrorCode;
 	/** Missing library name (`runtimeLibraryMissing`). */
 	readonly library?: string;
 }
 
 /** Classifies a failed probe from its spawn error, exit status and output (blocked image, missing GPU runtime or library, macOS code-signature kill). Pure. */
-export function classifyLlamaProbeFailure(result: IProcessRunResult, platform: NodeJS.Platform): ILlamaProbeFailure {
+export function classifyLLaMaProbeFailure(result: IProcessRunResult, platform: NodeJS.Platform): ILLaMaProbeFailure {
 	if (result.spawnErrorCode === 'EPERM' || result.spawnErrorCode === 'EACCES') {
 		return { code: 'runtimeBlocked' };
 	}
@@ -158,15 +158,15 @@ export function classifyLlamaProbeFailure(result: IProcessRunResult, platform: N
 }
 
 /** The fixes of errors a user-provided llama.cpp build resolves: Get llama.cpp, Open Settings, then Retry. */
-export const LLAMA_CPP_DIRECTIONS_ACTIONS: readonly LocalModelErrorAction[] = ['getLlamaCpp', 'openSettings', 'retry'];
+export const LLAMA_CPP_DIRECTIONS_ACTIONS: readonly LocalModelErrorAction[] = ['getLLaMaCpp', 'openSettings', 'retry'];
 
 /** The setting's name as Settings shows it, with its id: where to point VS Code at a `llama-server`. */
 function serverPathSettingLabel(): string {
-	return localize('localModel.llamaServerPathSetting', "Chat \u203a Copilot \u203a Local Model: Llama Server Path ({0})", LocalModelLlamaServerPathSettingId);
+	return localize('localModel.llamaServerPathSetting', "Chat \u203a Copilot \u203a Local Model: LLaMa Server Path ({0})", LocalModelLLaMaServerPathSettingId);
 }
 
 /** `runtimeNotFound`: a model is loaded but no `llama-server` is set, so the error says how to get one and where to point VS Code at it. */
-export function createLlamaRuntimeMissingError(displayName: string): ILocalModelErrorV1 {
+export function createLLaMaRuntimeMissingError(displayName: string): ILocalModelErrorV1 {
 	return {
 		code: 'runtimeNotFound',
 		message: localize('localModel.runtimeMissing', "{0} needs llama.cpp to run. Install a llama.cpp build that supports it, then set {1} to its llama-server and select Retry.", displayName, serverPathSettingLabel()),
@@ -175,8 +175,8 @@ export function createLlamaRuntimeMissingError(displayName: string): ILocalModel
 }
 
 /** Localized message and actions for a runtime error. */
-export function createLlamaRuntimeError(failure: ILlamaProbeFailure, details: { readonly path?: string; readonly missingFlags?: readonly string[] }): ILocalModelErrorV1 {
-	const setting = LocalModelLlamaServerPathSettingId;
+export function createLLaMaRuntimeError(failure: ILLaMaProbeFailure, details: { readonly path?: string; readonly missingFlags?: readonly string[] }): ILocalModelErrorV1 {
+	const setting = LocalModelLLaMaServerPathSettingId;
 	const actions: LocalModelErrorAction[] = [];
 	let message: string;
 	switch (failure.code) {
@@ -213,12 +213,12 @@ export function createLlamaRuntimeError(failure: ILlamaProbeFailure, details: { 
 // #region Architecture probe
 
 /** Whether a `llama-server` knows a model architecture. `unknown` (an ambiguous probe) never blocks anything. */
-export type LlamaArchitectureSupport = 'supported' | 'unsupported' | 'unknown';
+export type LLaMaArchitectureSupport = 'supported' | 'unsupported' | 'unknown';
 
 const LLAMA_ARCHITECTURE_NAME = new RegExp(`^[a-z0-9][a-z0-9._-]{0,${LLAMA_ARCHITECTURE_NAME_MAX_LENGTH - 1}}$`);
 
 /** `value` when it is a plausible llama.cpp architecture name (bounded, `[a-z0-9._-]`), else `undefined`; never rewritten, as llama.cpp matches names exactly. Pure. */
-export function sanitizeLlamaArchitecture(value: string | undefined): string | undefined {
+export function sanitizeLLaMaArchitecture(value: string | undefined): string | undefined {
 	return value !== undefined && LLAMA_ARCHITECTURE_NAME.test(value) ? value : undefined;
 }
 
@@ -235,7 +235,7 @@ export function buildArchitectureProbeArgs(modelPath: string): string[] {
  * the architecture first, so `unknown model architecture` is `unsupported` and an error of a later load step is
  * `supported`; anything else is `unknown`. Pure.
  */
-export function classifyArchitectureProbe(result: IProcessRunResult): LlamaArchitectureSupport {
+export function classifyArchitectureProbe(result: IProcessRunResult): LLaMaArchitectureSupport {
 	if (result.aborted || result.spawnErrorCode) {
 		return 'unknown';
 	}
@@ -312,7 +312,7 @@ export function buildProbeEnvironment(platform: NodeJS.Platform, env: Readonly<R
 // #region Capability cache
 
 /** A device without its dynamic `free` value (static capability). */
-export type ILlamaStaticDevice = Omit<ILlamaDevice, 'freeBytes'>;
+export type ILLaMaStaticDevice = Omit<ILLaMaDevice, 'freeBytes'>;
 
 /**
  * llama.cpp's shared libraries (its GPU backends are loaded dynamically) and the GPU runtimes bundled with them, by file
@@ -324,36 +324,36 @@ const LLAMA_LIBRARY = /^(?:(?:lib)?(?:ggml|llama|mtmd).*|.*(?:cuda|cublas).*)\.(
  * Static capability of the setting's `llama-server` that qualified with a GPU device, cached by real path while its
  * size, modification time, the libraries beside it and the GPU topology are unchanged.
  */
-export interface ILlamaServerCapability {
+export interface ILLaMaServerCapability {
 	readonly realPath: string;
 	readonly mtimeMs: number;
 	readonly size: number;
 	/** Fingerprint of the {@link LLAMA_LIBRARY llama.cpp libraries} beside it: their names, sizes and modification times. */
 	readonly libraries: string;
 	readonly topologyKey: string;
-	readonly version: ILlamaServerVersion;
+	readonly version: ILLaMaServerVersion;
 	/** Relevant `--help` flags and the `--spec-type` values. */
 	readonly flags: readonly string[];
 	readonly specTypes: readonly string[];
-	readonly devices: readonly ILlamaStaticDevice[];
+	readonly devices: readonly ILLaMaStaticDevice[];
 }
 
 /** The build a capability describes: the executable's real path, size and modification time, and its libraries. */
-type LlamaServerFile = Pick<ILlamaServerCapability, 'realPath' | 'size' | 'mtimeMs' | 'libraries'>;
+type LLaMaServerFile = Pick<ILLaMaServerCapability, 'realPath' | 'size' | 'mtimeMs' | 'libraries'>;
 
 /** Identifies a probed build (SHA-256 of its real path, size, modification time and libraries); facts learned about it are keyed by it, so a replaced binary or library starts over. Pure. */
-export function getLlamaServerKey(file: LlamaServerFile): string {
+export function getLLaMaServerKey(file: LLaMaServerFile): string {
 	return createHash('sha256').update(JSON.stringify([file.realPath, file.size, file.mtimeMs, file.libraries])).digest('hex');
 }
 
-/** {@link ILlamaServerFlagSupport} from a capability. Pure. */
-export function getFlagSupport(capability: Pick<ILlamaServerCapability, 'flags' | 'specTypes'>): ILlamaServerFlagSupport {
-	const help: ILlamaServerHelp = { flags: new Set(capability.flags), specTypes: new Set(capability.specTypes) };
-	return { flags: help.flags, dflashSupported: qualifyLlamaServerHelp(help, false).dflashSupported };
+/** {@link ILLaMaServerFlagSupport} from a capability. Pure. */
+export function getFlagSupport(capability: Pick<ILLaMaServerCapability, 'flags' | 'specTypes'>): ILLaMaServerFlagSupport {
+	const help: ILLaMaServerHelp = { flags: new Set(capability.flags), specTypes: new Set(capability.specTypes) };
+	return { flags: help.flags, dflashSupported: qualifyLLaMaServerHelp(help, false).dflashSupported };
 }
 
 /** `version` for the status: `0.6.0-dev (b11459)`, `b6123`, or the raw token. Pure. */
-export function formatLlamaServerVersion(version: ILlamaServerVersion): string {
+export function formatLLaMaServerVersion(version: ILLaMaServerVersion): string {
 	if (version.build === undefined) {
 		return version.version;
 	}
@@ -365,17 +365,17 @@ export function formatLlamaServerVersion(version: ILlamaServerVersion): string {
 // #region Runtime service
 
 /** The resolved runtime for the status and serving. */
-export interface ILlamaRuntimeResolution {
+export interface ILLaMaRuntimeResolution {
 	readonly runtime: ILocalModelRuntimeV1;
 	/** The setting's `llama-server`, qualified to serve. */
-	readonly capability?: ILlamaServerCapability;
+	readonly capability?: ILLaMaServerCapability;
 	/** Why the setting's `llama-server` can't serve (not found, too old, blocked, ...). */
 	readonly error?: ILocalModelErrorV1;
 }
 
 const CAPABILITIES_KEY = 'localModel.runtimeCapabilities';
 
-export interface ILlamaCppRuntimeOptions {
+export interface ILLaMaCppRuntimeOptions {
 	readonly storage: Pick<IAgentHostStorageService, 'get' | 'set'> | undefined;
 	readonly log: ILogService;
 	readonly runner?: IProcessRunner;
@@ -384,10 +384,10 @@ export interface ILlamaCppRuntimeOptions {
 	/** Probe working directory root (a VS Code temp directory, never a workspace). */
 	readonly tempDir?: string;
 	/** The real path, size, modification time and libraries of a path, `undefined` unless it is an existing regular file; injectable. */
-	readonly resolveFile?: (path: string) => Promise<LlamaServerFile | undefined>;
+	readonly resolveFile?: (path: string) => Promise<LLaMaServerFile | undefined>;
 }
 
-export interface ILlamaResolveOptions {
+export interface ILLaMaResolveOptions {
 	/** `chat.copilot.localModel.enabled`: the binary is executed only while it is on. */
 	readonly enabled: boolean;
 	/** Trimmed `chat.copilot.localModel.llamaServerPath`. */
@@ -400,22 +400,22 @@ export interface ILlamaResolveOptions {
 }
 
 /** Qualifies and probes the `llama-server` of the setting. VS Code never installs or upgrades it. */
-export class LlamaCppRuntime {
+export class LLaMaCppRuntime {
 
 	private readonly _runner: IProcessRunner;
 	private readonly _platform: NodeJS.Platform;
 	private readonly _env: Readonly<Record<string, string | undefined>>;
 	private readonly _tempDir: string;
-	private readonly _resolveFile: (path: string) => Promise<LlamaServerFile | undefined>;
-	/** Architecture probe results by {@link getLlamaServerKey} and architecture name (`unknown` is never cached). */
-	private readonly _architectureSupport = new Map<string, Exclude<LlamaArchitectureSupport, 'unknown'>>();
+	private readonly _resolveFile: (path: string) => Promise<LLaMaServerFile | undefined>;
+	/** Architecture probe results by {@link getLLaMaServerKey} and architecture name (`unknown` is never cached). */
+	private readonly _architectureSupport = new Map<string, Exclude<LLaMaArchitectureSupport, 'unknown'>>();
 
-	constructor(private readonly _options: ILlamaCppRuntimeOptions) {
+	constructor(private readonly _options: ILLaMaCppRuntimeOptions) {
 		this._runner = _options.runner ?? new NodeProcessRunner();
 		this._platform = _options.platform ?? process.platform;
 		this._env = _options.env ?? process.env;
 		this._tempDir = _options.tempDir ?? path.join(os.tmpdir(), 'vscode-local-model-probe');
-		this._resolveFile = _options.resolveFile ?? resolveLlamaServerFile;
+		this._resolveFile = _options.resolveFile ?? resolveLLaMaServerFile;
 	}
 
 	/**
@@ -423,36 +423,36 @@ export class LlamaCppRuntime {
 	 * its libraries and the GPU topology are unchanged; a build without a GPU device is probed again every time). Never
 	 * executes anything while the feature is off.
 	 */
-	async resolve(options: ILlamaResolveOptions): Promise<ILlamaRuntimeResolution> {
+	async resolve(options: ILLaMaResolveOptions): Promise<ILLaMaRuntimeResolution> {
 		if (!options.enabled || !options.settingPath) {
 			return { runtime: {} };
 		}
 		const file = pathApi(this._platform).isAbsolute(options.settingPath) ? await this._resolveFile(options.settingPath) : undefined;
 		if (!file) {
-			return { runtime: {}, error: createLlamaRuntimeError({ code: 'runtimeNotFound' }, {}) };
+			return { runtime: {}, error: createLLaMaRuntimeError({ code: 'runtimeNotFound' }, {}) };
 		}
 		const topologyKey = options.topologyKey ?? '';
 		let capability = this._cachedCapability(file, topologyKey);
 		if (!capability) {
 			const probed = await this._probeCapability(file, topologyKey, options.signal);
 			if (!probed.ok) {
-				return { runtime: {}, error: createLlamaRuntimeError(probed.failure, { path: file.realPath }) };
+				return { runtime: {}, error: createLLaMaRuntimeError(probed.failure, { path: file.realPath }) };
 			}
 			capability = probed.capability;
 		}
-		const { missingFlags } = qualifyLlamaServerHelp({ flags: new Set(capability.flags), specTypes: new Set(capability.specTypes) }, !!options.needsDraft);
+		const { missingFlags } = qualifyLLaMaServerHelp({ flags: new Set(capability.flags), specTypes: new Set(capability.specTypes) }, !!options.needsDraft);
 		if (missingFlags.length) {
-			return { runtime: {}, error: createLlamaRuntimeError({ code: 'runtimeTooOld' }, { path: file.realPath, missingFlags }) };
+			return { runtime: {}, error: createLLaMaRuntimeError({ code: 'runtimeTooOld' }, { path: file.realPath, missingFlags }) };
 		}
 		if (capability.devices.length === 0) {
-			return { runtime: {}, error: createLlamaRuntimeError({ code: 'gpuRuntimeMissing' }, { path: file.realPath }) };
+			return { runtime: {}, error: createLLaMaRuntimeError({ code: 'gpuRuntimeMissing' }, { path: file.realPath }) };
 		}
 		const backend = [...capability.devices].sort((a, b) => b.totalBytes - a.totalBytes)[0]?.backend;
-		return { runtime: { version: formatLlamaServerVersion(capability.version), ...(backend ? { backend } : {}) }, capability };
+		return { runtime: { version: formatLLaMaServerVersion(capability.version), ...(backend ? { backend } : {}) }, capability };
 	}
 
 	/** Fresh `--list-devices` (dynamic `free`) for Stage B and admission; never cached. `undefined` when it fails. */
-	async listDevices(realPath: string, signal?: AbortSignal): Promise<ILlamaDevice[] | undefined> {
+	async listDevices(realPath: string, signal?: AbortSignal): Promise<ILLaMaDevice[] | undefined> {
 		await this._ensureProbeDirectory();
 		const result = await this._probe(realPath, ['--list-devices'], LLAMA_SERVER_PROBE_OUTPUT_CAP_BYTES, signal);
 		return result.exitCode === 0 ? parseListDevicesOutput(result.stdout) : undefined;
@@ -463,12 +463,12 @@ export class LlamaCppRuntime {
 	 * synthetic GGUF holding only `general.architecture`. Cached per build and architecture (`unknown` is not); an invalid
 	 * name is `unknown` and nothing runs.
 	 */
-	async checkArchitectureSupport(file: LlamaServerFile, architecture: string, signal?: AbortSignal): Promise<LlamaArchitectureSupport> {
-		const name = sanitizeLlamaArchitecture(architecture);
+	async checkArchitectureSupport(file: LLaMaServerFile, architecture: string, signal?: AbortSignal): Promise<LLaMaArchitectureSupport> {
+		const name = sanitizeLLaMaArchitecture(architecture);
 		if (!name) {
 			return 'unknown';
 		}
-		const key = `${getLlamaServerKey(file)}\n${name}`;
+		const key = `${getLLaMaServerKey(file)}\n${name}`;
 		const cached = this._architectureSupport.get(key);
 		if (cached) {
 			return cached;
@@ -503,31 +503,31 @@ export class LlamaCppRuntime {
 	}
 
 	/** The cached capability of `file`, while its size, modification time, libraries and the GPU topology are unchanged. */
-	private _cachedCapability(file: LlamaServerFile, topologyKey: string): ILlamaServerCapability | undefined {
+	private _cachedCapability(file: LLaMaServerFile, topologyKey: string): ILLaMaServerCapability | undefined {
 		const cached = this._readCapabilities()[file.realPath];
 		return cached && cached.size === file.size && cached.mtimeMs === file.mtimeMs && cached.libraries === file.libraries && cached.topologyKey === topologyKey && cached.devices.length > 0 ? cached : undefined;
 	}
 
 	/** Probes `--version`, `--help` and `--list-devices`, and caches the capability they describe when it has a GPU device. */
-	private async _probeCapability(file: LlamaServerFile, topologyKey: string, signal: AbortSignal | undefined): Promise<{ readonly ok: true; readonly capability: ILlamaServerCapability } | { readonly ok: false; readonly failure: ILlamaProbeFailure }> {
+	private async _probeCapability(file: LLaMaServerFile, topologyKey: string, signal: AbortSignal | undefined): Promise<{ readonly ok: true; readonly capability: ILLaMaServerCapability } | { readonly ok: false; readonly failure: ILLaMaProbeFailure }> {
 		await this._ensureProbeDirectory();
 		const versionResult = await this._probe(file.realPath, ['--version'], LLAMA_SERVER_PROBE_OUTPUT_CAP_BYTES, signal);
-		const version = versionResult.exitCode === 0 ? parseLlamaServerVersion(`${versionResult.stdout}\n${versionResult.stderr}`) : undefined;
+		const version = versionResult.exitCode === 0 ? parseLLaMaServerVersion(`${versionResult.stdout}\n${versionResult.stderr}`) : undefined;
 		if (!version) {
-			return { ok: false, failure: classifyLlamaProbeFailure(versionResult, this._platform) };
+			return { ok: false, failure: classifyLLaMaProbeFailure(versionResult, this._platform) };
 		}
 		const helpResult = await this._probe(file.realPath, ['--help'], LLAMA_SERVER_HELP_OUTPUT_CAP_BYTES, signal);
 		if (helpResult.exitCode !== 0 && !helpResult.truncated) {
-			return { ok: false, failure: classifyLlamaProbeFailure(helpResult, this._platform) };
+			return { ok: false, failure: classifyLLaMaProbeFailure(helpResult, this._platform) };
 		}
-		const help = parseLlamaServerHelp(`${helpResult.stdout}\n${helpResult.stderr}`);
+		const help = parseLLaMaServerHelp(`${helpResult.stdout}\n${helpResult.stderr}`);
 		const devicesResult = await this._probe(file.realPath, ['--list-devices'], LLAMA_SERVER_PROBE_OUTPUT_CAP_BYTES, signal);
 		const devices = devicesResult.exitCode === 0 ? parseListDevicesOutput(devicesResult.stdout) : undefined;
 		if (!devices) {
-			const failure = classifyLlamaProbeFailure(devicesResult, this._platform);
+			const failure = classifyLLaMaProbeFailure(devicesResult, this._platform);
 			return { ok: false, failure: failure.code === 'probeFailed' ? { code: 'gpuRuntimeMissing' } : failure };
 		}
-		const capability: ILlamaServerCapability = {
+		const capability: ILLaMaServerCapability = {
 			realPath: file.realPath,
 			mtimeMs: file.mtimeMs,
 			size: file.size,
@@ -561,18 +561,18 @@ export class LlamaCppRuntime {
 	}
 
 	/** The capability cache; an entry that holds anything credential-like (from a binary's output) is dropped. */
-	private _readCapabilities(): Record<string, ILlamaServerCapability> {
+	private _readCapabilities(): Record<string, ILLaMaServerCapability> {
 		const value = this._options.storage?.get<unknown>(CAPABILITIES_KEY);
 		if (!value || typeof value !== 'object' || Array.isArray(value)) {
 			return {};
 		}
-		const scrubbed = dropCredentialEntries(value as Record<string, ILlamaServerCapability>);
+		const scrubbed = dropCredentialEntries(value as Record<string, ILLaMaServerCapability>);
 		reportDroppedStorageEntries(this._options.log, CAPABILITIES_KEY, scrubbed.dropped);
 		return scrubbed.kept;
 	}
 
 	/** Belt and braces: an entry that holds anything credential-like is never written. */
-	private _writeCapabilities(capabilities: Record<string, ILlamaServerCapability>): void {
+	private _writeCapabilities(capabilities: Record<string, ILLaMaServerCapability>): void {
 		const scrubbed = dropCredentialEntries(capabilities);
 		reportDroppedStorageEntries(this._options.log, CAPABILITIES_KEY, scrubbed.dropped);
 		this._options.storage?.set(CAPABILITIES_KEY, scrubbed.kept);
@@ -584,18 +584,18 @@ function pathApi(platform: NodeJS.Platform) {
 }
 
 /** The real path, size, modification time and libraries of `filePath`, `undefined` unless it is an existing regular file. */
-async function resolveLlamaServerFile(filePath: string): Promise<LlamaServerFile | undefined> {
+async function resolveLLaMaServerFile(filePath: string): Promise<LLaMaServerFile | undefined> {
 	try {
 		const realPath = await fs.promises.realpath(filePath);
 		const stat = await fs.promises.stat(realPath);
-		return stat.isFile() ? { realPath, size: stat.size, mtimeMs: stat.mtimeMs, libraries: await fingerprintLlamaLibraries(path.dirname(realPath)) } : undefined;
+		return stat.isFile() ? { realPath, size: stat.size, mtimeMs: stat.mtimeMs, libraries: await fingerprintLLaMaLibraries(path.dirname(realPath)) } : undefined;
 	} catch {
 		return undefined;
 	}
 }
 
 /** SHA-256 of the names, sizes and modification times of the {@link LLAMA_LIBRARY llama.cpp libraries} in `directory`; reads no content. */
-async function fingerprintLlamaLibraries(directory: string): Promise<string> {
+async function fingerprintLLaMaLibraries(directory: string): Promise<string> {
 	const names = (await fs.promises.readdir(directory).catch(() => [])).filter(name => LLAMA_LIBRARY.test(name)).sort();
 	const libraries = await Promise.all(names.map(async name => {
 		const stat = await fs.promises.stat(path.join(directory, name)).catch(() => undefined);

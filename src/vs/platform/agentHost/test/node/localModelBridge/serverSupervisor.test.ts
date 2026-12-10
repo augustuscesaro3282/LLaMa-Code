@@ -17,10 +17,10 @@ import type { ITelemetryService } from '../../../../telemetry/common/telemetry.j
 import { IDLE_UNLOAD_MS, SYSTEM_DRAIN_TIMEOUT_MS } from '../../../node/copilot/localModelBridge/shim/constants.js';
 import { acquireProcessLock, type IProcessLockOptions } from '../../../node/copilot/localModelBridge/shim/processLock.js';
 import { getWindowsTerminateCommand, NodeLongLivedProcessSpawner, NodeProcessControl, parseLinuxProcessStartTime, parseWindowsProcessInfo, type IProcessInfo, type IProcessRunner, type IProcessRunResult } from '../../../node/copilot/localModelBridge/shim/processRunner.js';
-import { buildLlamaServerArgs, buildServerEnvironment, ServerSupervisor, SERVER_LOCK_TYPE, SERVER_RECORD_FILE_NAME, type ILocalModelServerEvent, type IServerLaunchPlan, type IServerRecord, type IServerSupervisorTimings } from '../../../node/copilot/localModelBridge/shim/serverSupervisor.js';
+import { buildLLaMaServerArgs, buildServerEnvironment, ServerSupervisor, SERVER_LOCK_TYPE, SERVER_RECORD_FILE_NAME, type ILocalModelServerEvent, type IServerLaunchPlan, type IServerRecord, type IServerSupervisorTimings } from '../../../node/copilot/localModelBridge/shim/serverSupervisor.js';
 import type { LocalModelServingError } from '../../../node/copilot/localModelBridge/shim/servingAccess.js';
 import type { IServerStartConfig } from '../../../node/copilot/localModelBridge/shim/servingProfile.js';
-import { createFakeLlamaFetch, FakeLlamaSpawner, FakeProcessControl, type IFakeLlamaServerOptions } from './fakeLlamaServer.js';
+import { createFakeLLaMaFetch, FakeLLaMaSpawner, FakeProcessControl, type IFakeLLaMaServerOptions } from './fakeLLaMaServer.js';
 import { FakeClock } from './fakeServingAccess.js';
 
 interface ITestPlan extends IServerLaunchPlan {
@@ -78,18 +78,18 @@ suite('localModel server supervisor (§5.8)', () => {
 		};
 	}
 
-	function createSupervisor(options: { readonly server?: Partial<IFakeLlamaServerOptions>; readonly platform?: NodeJS.Platform; readonly writeRecord?: (file: string, text: string) => Promise<void>; readonly lockOptions?: IProcessLockOptions; readonly timings?: Partial<IServerSupervisorTimings> } = {}) {
+	function createSupervisor(options: { readonly server?: Partial<IFakeLLaMaServerOptions>; readonly platform?: NodeJS.Platform; readonly writeRecord?: (file: string, text: string) => Promise<void>; readonly lockOptions?: IProcessLockOptions; readonly timings?: Partial<IServerSupervisorTimings> } = {}) {
 		const clock = new FakeClock();
-		const spawner = new FakeLlamaSpawner(clock);
+		const spawner = new FakeLLaMaSpawner(clock);
 		const control = new FakeProcessControl(spawner);
-		const server: IFakeLlamaServerOptions = { nCtx: 32768, totalSlots: 1, decodeTps: 42.5, ttftMs: 120, loading: false, ...options.server };
+		const server: IFakeLLaMaServerOptions = { nCtx: 32768, totalSlots: 1, decodeTps: 42.5, ttftMs: 120, loading: false, ...options.server };
 		const events: ILocalModelServerEvent[] = [];
 		const telemetry: Pick<ITelemetryService, 'publicLog2'> = { publicLog2: (_name: string, data?: unknown) => { events.push(data as ILocalModelServerEvent); } };
 		let port = 41000;
 		const supervisor = store.add(new ServerSupervisor({
 			spawner,
 			processControl: control,
-			fetch: createFakeLlamaFetch(spawner, clock, server),
+			fetch: createFakeLLaMaFetch(spawner, clock, server),
 			clock,
 			log: new NullLogService(),
 			telemetry,
@@ -545,7 +545,7 @@ suite('localModel server supervisor (§5.8)', () => {
 			return result;
 		};
 		const expected = (directions: string) => {
-			const error = { code: 'runtimeUnsupportedModel', message: `This llama.cpp build (0.6.0-dev (b11459)) can't run MAI Code 1.1 Flash. ${directions}, then set Chat \u203a Copilot \u203a Local Model: Llama Server Path (chat.copilot.localModel.llamaServerPath) to its llama-server and select Retry.`, actions: ['getLlamaCpp', 'openSettings', 'retry'] };
+			const error = { code: 'runtimeUnsupportedModel', message: `This llama.cpp build (0.6.0-dev (b11459)) can't run MAI Code 1.1 Flash. ${directions}, then set Chat \u203a Copilot \u203a Local Model: LLaMa Server Path (chat.copilot.localModel.llamaServerPath) to its llama-server and select Retry.`, actions: ['getLLaMaCpp', 'openSettings', 'retry'] };
 			return { error, state: error, spawns: 1, events: ['startFailed:runtimeUnsupportedModel'] };
 		};
 		assert.deepStrictEqual({ mai: await run('maion-coder'), other: await run('qwen9') }, {
@@ -1068,8 +1068,8 @@ suite('localModel server supervisor (§5.8)', () => {
 	test('pure helpers: spawn line with a draft device, the API key in a credential-free environment, and on the command line only as a fallback', () => {
 		const input = { modelPath: '/m/p.gguf', alias: 'MAI', device: 'Vulkan1', draftDevice: true, ctxSize: 262144, parallel: 1, port: 5, presetArgs: ['--jinja'] };
 		assert.deepStrictEqual({
-			args: buildLlamaServerArgs(input),
-			fallbackArgs: buildLlamaServerArgs({ ...input, commandLineApiKey: 'k' }),
+			args: buildLLaMaServerArgs(input),
+			fallbackArgs: buildLLaMaServerArgs({ ...input, commandLineApiKey: 'k' }),
 			env: buildServerEnvironment({ HOME: '/home/u', GH_TOKEN: 'x', AZURE_CLIENT_SECRET: 'y', LLAMA_API_KEY: 'z', LLAMA_ARG_HOST: '0.0.0.0', VSCODE_IPC_HOOK: 'h', LANG: 'C' }, 'k'),
 		}, {
 			args: ['--host', '127.0.0.1', '--port', '5', '--model', '/m/p.gguf', '--alias', 'MAI', '--device', 'Vulkan1', '--split-mode', 'none', '--device-draft', 'Vulkan1', '--ctx-size', '262144', '--parallel', '1', '--jinja'],

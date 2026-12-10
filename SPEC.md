@@ -1,20 +1,20 @@
-# Llama Code — Product & Technical Specification
+# LLaMa Code — Product & Technical Specification
 
 ## 1. Overview
 
-**Product:** Llama Code
+**Product:** LLaMa Code
 **Category:** AI-native Integrated Development Environment (IDE)
 **Distribution:** Open Source
 **Foundation:** VS Code (Code - OSS)
-**Primary AI ecosystem:** Meta Llama
+**Primary AI ecosystem:** Meta LLaMa
 
 ### Description
 
-Llama Code is an open-source, AI-native development environment built on top of VS Code, designed around Meta's Llama models.
+LLaMa Code is an open-source, AI-native development environment built on top of VS Code, designed around Meta's LLaMa models.
 
 The goal is to create a powerful coding environment where AI is a fundamental part of the development experience rather than an extension added to an existing editor.
 
-Llama Code will prioritize Meta Llama models as its primary AI ecosystem while supporting other model providers, including OpenAI, Anthropic, Google, DeepSeek, and locally hosted models.
+LLaMa Code will prioritize Meta LLaMa models as its primary AI ecosystem while supporting other model providers, including OpenAI, Anthropic, Google, DeepSeek, and locally hosted models.
 
 The IDE will also integrate Lasso, providing developers with a visual way to interact with, select, understand, and modify elements directly from their running applications.
 
@@ -22,26 +22,26 @@ The IDE will also integrate Lasso, providing developers with a visual way to int
 
 Build an open-source AI development environment that makes building software more intuitive, intelligent, and accessible.
 
-Llama Code should combine:
+LLaMa Code should combine:
 
 - The flexibility and extensibility of VS Code.
-- The intelligence of Meta Llama models.
+- The intelligence of Meta LLaMa models.
 - The autonomous coding capabilities of modern AI agents.
 - The visual development experience provided by Lasso.
 - The freedom to use cloud-hosted or locally running AI models.
 
-The long-term goal is to make Llama Code a complete AI-native development platform.
+The long-term goal is to make LLaMa Code a complete AI-native development platform.
 
 ## 3. Core Product Principles
 
-### 3.1 Llama-first, not Llama-only
+### 3.1 LLaMa-first, not LLaMa-only
 
-Meta Llama models should receive first-class integration.
+Meta LLaMa models should receive first-class integration.
 
 This means:
-- Llama is the default model ecosystem.
-- Llama-specific capabilities and optimizations should be prioritized.
-- Developers can configure different Llama model versions.
+- LLaMa is the default model ecosystem.
+- LLaMa-specific capabilities and optimizations should be prioritized.
+- Developers can configure different LLaMa model versions.
 - Other AI providers remain fully supported.
 - Developers can use locally hosted models without requiring a cloud subscription.
 
@@ -104,7 +104,7 @@ Agent execution should use a permission-based tool system, with configurable aut
 
 ## 4.3 Code Completion
 
-Intelligent inline code completion powered primarily by Llama models.
+Intelligent inline code completion powered primarily by LLaMa models.
 
 Capabilities:
 - Real-time code suggestions.
@@ -123,7 +123,7 @@ A centralized interface for managing AI providers and models.
 Supported providers should include:
 
 **Primary ecosystem**
-- Meta Llama models.
+- Meta LLaMa models.
 
 **Additional providers**
 - OpenAI.
@@ -149,7 +149,7 @@ Use a provider-independent model interface so new providers can be integrated wi
 
 ## 4.5 Lasso — Visual Development Tool
 
-Lasso should be integrated as a native feature of Llama Code, not treated as an unrelated external application.
+Lasso should be integrated as a native feature of LLaMa Code, not treated as an unrelated external application.
 
 Lasso provides a visual development workflow that allows developers to interact directly with elements in their running applications.
 
@@ -220,7 +220,7 @@ The IDE should remain compatible with the established VS Code development workfl
 
 Fork Microsoft's Code - OSS repository and establish an independently branded desktop distribution.
 
-The fork should preserve the upstream editor architecture while introducing Llama Code-specific capabilities.
+The fork should preserve the upstream editor architecture while introducing LLaMa Code-specific capabilities.
 
 ## 5.2 Proposed Technology Stack
 
@@ -232,7 +232,7 @@ The fork should preserve the upstream editor architecture while introducing Llam
 | UI framework | Existing VS Code workbench |
 | AI orchestration | TypeScript |
 | Model integration | Provider adapters |
-| Default AI models | Meta Llama |
+| Default AI models | Meta LLaMa |
 | Local inference | Ollama / llama.cpp |
 | Code intelligence | Language servers / Tree-sitter |
 | Semantic search | Embeddings and vector indexing |
@@ -241,7 +241,7 @@ The fork should preserve the upstream editor architecture while introducing Llam
 
 ## 5.3 High-Level Architecture
 
-Llama Code should consist of the following logical components:
+LLaMa Code should consist of the following logical components:
 
 1. **IDE Core:** The VS Code-based editor, workbench, terminal, debugger, and extension infrastructure.
 2. **AI Assistant:** Handles chat, contextual understanding, inline editing, and developer interactions.
@@ -334,7 +334,7 @@ The interface should support both traditional coding and AI-assisted workflows w
 
 Design direction:
 - Modern and minimal.
-- Inspired by the Meta/Llama visual ecosystem without copying Meta's trademarks.
+- Inspired by the Meta/LLaMa visual ecosystem without copying Meta's trademarks.
 - Clean typography.
 - Subtle blue and purple accents.
 - Dark and light themes.
@@ -363,15 +363,15 @@ Requirements:
 ## Phase 1 — Foundation
 
 - Fork Code - OSS.
-- Establish Llama Code branding.
+- Establish LLaMa Code branding.
 - Build and package the desktop application.
 - Preserve core VS Code functionality.
 - Establish the extension and distribution strategy.
 
-## Phase 2 — Llama Integration
+## Phase 2 — LLaMa Integration
 
 - Build the model gateway.
-- Integrate Meta Llama models.
+- Integrate Meta LLaMa models.
 - Implement provider configuration.
 - Add local model support.
 - Implement AI chat.
@@ -418,9 +418,9 @@ Requirements:
 
 The first public MVP should satisfy the following:
 
-- [ ] Llama Code runs as an independent desktop application.
+- [ ] LLaMa Code runs as an independent desktop application.
 - [ ] Core VS Code editing capabilities work.
-- [ ] Meta Llama models can be configured and used.
+- [ ] Meta LLaMa models can be configured and used.
 - [ ] At least one additional AI provider is supported.
 - [ ] Developers can chat with project context.
 - [ ] AI can create and modify source files.
@@ -435,7 +435,7 @@ The first public MVP should satisfy the following:
 
 # 10. Long-Term Direction
 
-Llama Code should evolve beyond a traditional AI code editor.
+LLaMa Code should evolve beyond a traditional AI code editor.
 
 Potential future capabilities:
 - Multi-agent development workflows.
@@ -450,4 +450,4 @@ Potential future capabilities:
 
 The long-term ambition is to create an open-source AI-native development platform where developers can plan, build, inspect, debug, and ship software within one environment.
 
-**Llama Code: Build with Llama. Build with intelligence.**
+**LLaMa Code: Build with LLaMa. Build with intelligence.**

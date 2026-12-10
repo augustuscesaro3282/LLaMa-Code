@@ -712,7 +712,7 @@ suite('RunSubagentTool', () => {
 		test('skips Copilot fallback but uses a non-Copilot fallback when main model is BYOK', async () => {
 			const mainMeta = createMetadata('Claude Sonnet BYOK', undefined, 'anthropic');
 			const copilotFallback = createMetadata('Copilot Haiku', undefined, COPILOT_VENDOR_ID);
-			const byokFallback = createMetadata('Ollama Llama', undefined, 'ollama');
+			const byokFallback = createMetadata('Ollama LLaMa', undefined, 'ollama');
 			const models = new Map([
 				['main-byok-id', mainMeta],
 				['copilot-fallback-id', copilotFallback],
@@ -720,11 +720,11 @@ suite('RunSubagentTool', () => {
 			]);
 			const qualifiedNameMap = new Map([
 				['Copilot Haiku (copilot)', { metadata: copilotFallback, identifier: 'copilot-fallback-id' }],
-				['Ollama Llama (ollama)', { metadata: byokFallback, identifier: 'byok-fallback-id' }],
+				['Ollama LLaMa (ollama)', { metadata: byokFallback, identifier: 'byok-fallback-id' }],
 			]);
 
 			// Copilot fallback is listed first, the BYOK fallback second.
-			const agent = createBuiltinAgent('ExploreAgent', ['Copilot Haiku (copilot)', 'Ollama Llama (ollama)']);
+			const agent = createBuiltinAgent('ExploreAgent', ['Copilot Haiku (copilot)', 'Ollama LLaMa (ollama)']);
 			const tool = createTool({ models, qualifiedNameMap, customAgents: [agent] });
 
 			const result = await tool.prepareToolInvocation({
@@ -741,7 +741,7 @@ suite('RunSubagentTool', () => {
 				agentName: 'ExploreAgent',
 				prompt: 'test',
 				modelId: 'byok-fallback-id',
-				modelName: 'Ollama Llama',
+				modelName: 'Ollama LLaMa',
 			});
 		});
 

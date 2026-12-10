@@ -5,7 +5,7 @@
 
 import assert from 'assert';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
-import { buildLlamaPresetArgs, parseLlamaConfigJson, parseLlamaPreset, type ILlamaPreset, type ILlamaServerFlagSupport } from '../../../node/copilot/localModelBridge/shim/llamaPreset.js';
+import { buildLLaMaPresetArgs, parseLLaMaConfigJson, parseLLaMaPreset, type ILLaMaPreset, type ILLaMaServerFlagSupport } from '../../../node/copilot/localModelBridge/shim/llamaPreset.js';
 import { NEAR_FIT_OVERRIDES } from '../../../node/copilot/localModelBridge/shim/servingProfile.js';
 
 /** MAI v3 `llama-default.ini` (reconstructed from the published v3 arguments). */
@@ -38,13 +38,13 @@ const MAI_V3_INI = [
 ].join('\r\n');
 
 /** Long flags `llama-server --help` lists in b11459 (N1X device fixture), for the preset keys. */
-const B11459_FLAGS: ILlamaServerFlagSupport = {
+const B11459_FLAGS: ILLaMaServerFlagSupport = {
 	flags: new Set(['--spec-type', '--spec-draft-n-max', '--spec-draft-p-min', '--spec-draft-ngl', '--spec-draft-model', '--temp', '--top-k', '--top-p', '--min-p', '--n-gpu-layers', '--flash-attn', '--batch-size', '--ubatch-size', '--fit', '--ctx-checkpoints', '--cache-ram', '--no-host', '--jinja']),
 	dflashSupported: true,
 };
 
-function parse(text: string, asset = 'MAI-Code-1.1-Flash'): ILlamaPreset {
-	const result = parseLlamaPreset(text, asset);
+function parse(text: string, asset = 'MAI-Code-1.1-Flash'): ILLaMaPreset {
+	const result = parseLLaMaPreset(text, asset);
 	if (!result.ok) {
 		throw new Error(result.reason);
 	}
@@ -52,7 +52,7 @@ function parse(text: string, asset = 'MAI-Code-1.1-Flash'): ILlamaPreset {
 }
 
 function reason(text: string, asset = 'MAI-Code-1.1-Flash'): string {
-	const result = parseLlamaPreset(text, asset);
+	const result = parseLLaMaPreset(text, asset);
 	return result.ok ? 'ok' : result.reason;
 }
 
@@ -67,7 +67,7 @@ suite('localModel llamaPreset', () => {
 			ctxSize: preset.ctxSize,
 			parallel: preset.parallel,
 			draftModel: preset.draftModel,
-			args: buildLlamaPresetArgs(preset, B11459_FLAGS).args.join(' '),
+			args: buildLLaMaPresetArgs(preset, B11459_FLAGS).args.join(' '),
 		}, {
 			ctxSize: 262144,
 			parallel: 1,
@@ -128,11 +128,11 @@ suite('localModel llamaPreset', () => {
 
 	test('filters optional flags the probe did not find, and drops speculative decoding as a whole', () => {
 		const preset = parse(MAI_V3_INI);
-		const olderBuild: ILlamaServerFlagSupport = { flags: new Set([...B11459_FLAGS.flags].filter(flag => flag !== '--cache-ram' && flag !== '--ctx-checkpoints')), dflashSupported: true };
-		const noDflash: ILlamaServerFlagSupport = { flags: B11459_FLAGS.flags, dflashSupported: false };
+		const olderBuild: ILLaMaServerFlagSupport = { flags: new Set([...B11459_FLAGS.flags].filter(flag => flag !== '--cache-ram' && flag !== '--ctx-checkpoints')), dflashSupported: true };
+		const noDflash: ILLaMaServerFlagSupport = { flags: B11459_FLAGS.flags, dflashSupported: false };
 		assert.deepStrictEqual({
-			olderBuild: buildLlamaPresetArgs(preset, olderBuild),
-			noDflash: buildLlamaPresetArgs(preset, noDflash),
+			olderBuild: buildLLaMaPresetArgs(preset, olderBuild),
+			noDflash: buildLLaMaPresetArgs(preset, noDflash),
 		}, {
 			olderBuild: {
 				args: ['--spec-type', 'draft-dflash', '--spec-draft-n-max', '3', '--spec-draft-p-min', '0.2', '--temp', '0.1', '--top-k', '4', '--top-p', '0.95', '--min-p', '0.3', '--n-gpu-layers', 'all', '--spec-draft-ngl', 'all', '--flash-attn', 'on', '--batch-size', '2048', '--ubatch-size', '2048', '--fit', 'off', '--no-host', '--spec-draft-model', 'dflash-v3-lc1.gguf', '--jinja'],
@@ -150,10 +150,10 @@ suite('localModel llamaPreset', () => {
 	test('llama-config.json (current registry contract): the published MAI and Qwen configs, and rejections', () => {
 		const maiConfig = { model: 'MAI-Code-1.1-Flash-Q2-XS.gguf', draftModel: 'dflash-v3-lc1.gguf', ctxSize: 262144, parallel: 1, nGpuLayers: 999, args: ['--spec-type', 'draft-dflash', '--spec-draft-n-max', '3', '--spec-draft-p-min', '0.2', '--spec-draft-ngl', 'all', '--flash-attn', 'on', '--batch-size', '2048', '--ubatch-size', '2048', '--fit', 'off', '--ctx-checkpoints', '0', '--no-host'] };
 		const qwenConfig = { model: 'Qwen3.5-4B-Q4_K_M.gguf', ctxSize: 262144, parallel: 1, nGpuLayers: 999, args: ['--jinja', '--temp', '0.6', '--top-k', '20', '--top-p', '0.95', '--min-p', '0.0', '--flash-attn', 'on', '--batch-size', '2048', '--ubatch-size', '2048', '--fit', 'off', '--ctx-checkpoints', '0', '--no-host'] };
-		const json = (config: object, asset = 'MAI-Code-1.1-Flash') => parseLlamaConfigJson(JSON.stringify(config, undefined, 2), asset);
+		const json = (config: object, asset = 'MAI-Code-1.1-Flash') => parseLLaMaConfigJson(JSON.stringify(config, undefined, 2), asset);
 		const summary = (config: object, asset?: string) => {
 			const result = json(config, asset);
-			return result.ok ? { ctxSize: result.preset.ctxSize, parallel: result.preset.parallel, primaryModel: result.preset.primaryModel, draftModel: result.preset.draftModel, args: buildLlamaPresetArgs(result.preset, B11459_FLAGS).args.join(' ') } : result.reason;
+			return result.ok ? { ctxSize: result.preset.ctxSize, parallel: result.preset.parallel, primaryModel: result.preset.primaryModel, draftModel: result.preset.draftModel, args: buildLLaMaPresetArgs(result.preset, B11459_FLAGS).args.join(' ') } : result.reason;
 		};
 		const rejected = (config: object) => {
 			const result = json(config);
@@ -173,7 +173,7 @@ suite('localModel llamaPreset', () => {
 			draftIsPrimary: rejected({ ...maiConfig, draftModel: maiConfig.model }),
 			modelPath: rejected({ ...maiConfig, model: '../x.gguf' }),
 			parallel65: rejected({ ...maiConfig, parallel: 65 }),
-			notJson: parseLlamaConfigJson('version = 1', 'MAI-Code-1.1-Flash').ok,
+			notJson: parseLLaMaConfigJson('version = 1', 'MAI-Code-1.1-Flash').ok,
 		}, {
 			mai: {
 				ctxSize: 262144,
@@ -208,8 +208,8 @@ suite('localModel llamaPreset', () => {
 	test('applies near-fit and downgrade overrides in place', () => {
 		const preset = parse(MAI_V3_INI);
 		assert.deepStrictEqual({
-			nearFit: buildLlamaPresetArgs(preset, B11459_FLAGS, NEAR_FIT_OVERRIDES).args.join(' '),
-			downgraded: buildLlamaPresetArgs(preset, B11459_FLAGS, { flashAttn: 'auto', dropSpeculative: true }).args.join(' '),
+			nearFit: buildLLaMaPresetArgs(preset, B11459_FLAGS, NEAR_FIT_OVERRIDES).args.join(' '),
+			downgraded: buildLLaMaPresetArgs(preset, B11459_FLAGS, { flashAttn: 'auto', dropSpeculative: true }).args.join(' '),
 		}, {
 			nearFit: '--spec-type draft-dflash --spec-draft-n-max 3 --spec-draft-p-min 0.2 --temp 0.1 --top-k 4 --top-p 0.95 --min-p 0.3 '
 				+ '--n-gpu-layers auto --spec-draft-ngl all --flash-attn on --batch-size 2048 --ubatch-size 2048 --fit on '
@@ -224,9 +224,9 @@ suite('localModel llamaPreset', () => {
 		const withoutCheckpoints = { ...withCheckpoints, entries: withCheckpoints.entries.filter(entry => entry.key !== 'ctx-checkpoints') };
 		const checkpoints = (args: readonly string[]) => args.flatMap((arg, index) => arg === '--ctx-checkpoints' ? [args[index + 1]] : []);
 		assert.deepStrictEqual({
-			replaced: checkpoints(buildLlamaPresetArgs(withCheckpoints, B11459_FLAGS, { ctxCheckpoints: '4' }).args),
-			added: checkpoints(buildLlamaPresetArgs(withoutCheckpoints, B11459_FLAGS, { ctxCheckpoints: '4' }).args),
-			unchanged: checkpoints(buildLlamaPresetArgs(withCheckpoints, B11459_FLAGS).args),
+			replaced: checkpoints(buildLLaMaPresetArgs(withCheckpoints, B11459_FLAGS, { ctxCheckpoints: '4' }).args),
+			added: checkpoints(buildLLaMaPresetArgs(withoutCheckpoints, B11459_FLAGS, { ctxCheckpoints: '4' }).args),
+			unchanged: checkpoints(buildLLaMaPresetArgs(withCheckpoints, B11459_FLAGS).args),
 		}, { replaced: ['4'], added: ['4'], unchanged: ['2'] });
 	});
 });

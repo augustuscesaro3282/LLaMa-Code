@@ -23,7 +23,7 @@ export function getLocalModelErrorActionLabel(action: LocalModelErrorAction): st
 		case 'retry': return localize('localModel.errorAction.retry', "Retry");
 		case 'stopPrevious': return localize('localModel.errorAction.stopPrevious', "Stop Previous Server");
 		case 'openSettings': return localize('localModel.errorAction.openSettings', "Open Settings");
-		case 'getLlamaCpp': return localize('localModel.errorAction.getLlamaCpp', "Get llama.cpp");
+		case 'getLLaMaCpp': return localize('localModel.errorAction.getLLaMaCpp', "Get llama.cpp");
 	}
 }
 
@@ -36,7 +36,7 @@ export interface ILocalModelErrorActionContext {
 }
 
 /** Opens {@link LOCAL_MODEL_GET_LLAMA_CPP_URL} in the browser. */
-export function openLocalModelGetLlamaCpp(openerService: IOpenerService): Promise<boolean> {
+export function openLocalModelGetLLaMaCpp(openerService: IOpenerService): Promise<boolean> {
 	return openerService.open(URI.parse(LOCAL_MODEL_GET_LLAMA_CPP_URL), { openExternal: true, allowCommands: false, fromUserGesture: true });
 }
 
@@ -50,7 +50,7 @@ export function runLocalModelErrorAction(action: LocalModelErrorAction, operatio
 			return Promise.resolve(localModelService.stopPrevious(connection));
 		case 'openSettings':
 			return openLocalModelServerPathSetting(context.commandService);
-		case 'getLlamaCpp':
-			return openLocalModelGetLlamaCpp(context.openerService);
+		case 'getLLaMaCpp':
+			return openLocalModelGetLLaMaCpp(context.openerService);
 	}
 }

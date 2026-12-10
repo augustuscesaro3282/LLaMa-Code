@@ -15,7 +15,7 @@ import type { IAgentHostStorageService } from '../../../agentHostStorageService.
 import { AZURE_ML_FULL_CONTRACTS_HEADER, AZURE_ML_PUBLIC_RESOLVE_URL, AZURE_ML_PUBLIC_SEARCH_URL, BLOB_REQUEST_HEADERS, CATALOG_REFRESH_INTERVAL_MS, CONTAINER_LIST_MAX_BLOBS, CONTAINER_LIST_MAX_BYTES, DISPLAY_NAME_MAX_LENGTH, DOWNLOAD_MAX_REDIRECTS, getAzureMlSearchUserAgent, KNOWN_AUTO_LOCAL_IDS, LOCAL_CAPI_ID_SUFFIX, LOCAL_MODEL_FLAVOR, LOCAL_MODEL_METADATA, LOCAL_MODEL_TAGS, MAX_CONCURRENT_RESOLUTIONS, ON_DEVICE_ASSET_SUFFIX, PRESET_INI_FILE_NAME, PRESET_INI_MAX_BYTES, PRESET_JSON_FILE_NAME, PUBLIC_REGISTRY, type LocalModelRegistryName } from './constants.js';
 import { discardResponse, hostForLog, isAllowedDownloadUrl, isSafeModelFileName, readRemoteGgufArchitecture, readResponseText, strongEtag, type IDownloadFileSpec, type ILocalModelHttpClient, type ILocalModelHttpResponse } from './downloader.js';
 import type { GgufArchitectureRead } from './gguf.js';
-import { parseLlamaConfigJson, parseLlamaPreset, type ILlamaPreset } from './llamaPreset.js';
+import { parseLLaMaConfigJson, parseLLaMaPreset, type ILLaMaPreset } from './llamaPreset.js';
 
 /* Azure ML metadata-driven catalog: pure validation, identity, request and merge functions, then the `ModelCatalog` class (IO). */
 
@@ -39,7 +39,7 @@ export interface ILocalModelProfile {
 	readonly maxOutputTokens: number;
 	readonly licenseName?: string;
 	readonly licenseUrl?: string;
-	readonly minLlamaCppBuild?: number;
+	readonly minLLaMaCppBuild?: number;
 	readonly directoryPath?: string;
 	/** The primary GGUF's file name from the `modelUri` tag ({@link modelFileNameFromUri}); the URI itself is never kept. */
 	readonly modelFileName?: string;
@@ -230,14 +230,14 @@ export function validateLocalModelVersion(metadata: unknown, source: { readonly 
 		return { ok: false, reason: 'tag:licenseUrl' };
 	}
 	licenseUrl ||= licenseUrlFromDescription(text(m[LOCAL_MODEL_METADATA.licenseDescription]));
-	const rawMinBuild = str(LOCAL_MODEL_TAGS.minLlamaCppBuild);
-	let minLlamaCppBuild: number | undefined;
+	const rawMinBuild = str(LOCAL_MODEL_TAGS.minLLaMaCppBuild);
+	let minLLaMaCppBuild: number | undefined;
 	if (rawMinBuild !== undefined && rawMinBuild !== '') {
 		const match = /^b?(?<build>\d{1,7})$/i.exec(rawMinBuild);
 		if (!match?.groups) {
-			return { ok: false, reason: 'tag:minLlamaCppBuild' };
+			return { ok: false, reason: 'tag:minLLaMaCppBuild' };
 		}
-		minLlamaCppBuild = Number(match.groups.build);
+		minLLaMaCppBuild = Number(match.groups.build);
 	}
 	const directoryPath = str(LOCAL_MODEL_TAGS.directoryPath) ?? text(m[LOCAL_MODEL_METADATA.directoryPath]);
 	if (directoryPath !== undefined && (directoryPath.includes('..') || directoryPath.includes('\\') || /[?#]/.test(directoryPath) || containsCredential(directoryPath))) {
@@ -271,7 +271,7 @@ export function validateLocalModelVersion(metadata: unknown, source: { readonly 
 			maxOutputTokens,
 			...(licenseName && sanitizeDisplayName(licenseName) ? { licenseName: sanitizeDisplayName(licenseName) } : {}),
 			...(licenseUrl ? { licenseUrl } : {}),
-			...(minLlamaCppBuild !== undefined ? { minLlamaCppBuild } : {}),
+			...(minLLaMaCppBuild !== undefined ? { minLLaMaCppBuild } : {}),
 			...(directoryPath ? { directoryPath: directoryPath.replace(/^\/+|\/+$/g, '') } : {}),
 			...(modelFileName ? { modelFileName } : {}),
 			...(createdTime ? { createdTime } : {}),
@@ -280,14 +280,14 @@ export function validateLocalModelVersion(metadata: unknown, source: { readonly 
 }
 
 /**
- * Serving compatibility: offered only when the `capiId` is in `KNOWN_AUTO_LOCAL_IDS`, or its `minLlamaCppBuild` is at
+ * Serving compatibility: offered only when the `capiId` is in `KNOWN_AUTO_LOCAL_IDS`, or its `minLLaMaCppBuild` is at
  * most the resolved llama.cpp build. The preset allowlist is enforced again at setup. Pure.
  */
-export function isServingCompatible(profile: Pick<ILocalModelProfile, 'capiId' | 'minLlamaCppBuild'>, resolvedLlamaCppBuild: number | undefined): boolean {
+export function isServingCompatible(profile: Pick<ILocalModelProfile, 'capiId' | 'minLLaMaCppBuild'>, resolvedLLaMaCppBuild: number | undefined): boolean {
 	if (isAutoCapable(profile.capiId)) {
 		return true;
 	}
-	return profile.minLlamaCppBuild !== undefined && resolvedLlamaCppBuild !== undefined && resolvedLlamaCppBuild >= profile.minLlamaCppBuild;
+	return profile.minLLaMaCppBuild !== undefined && resolvedLLaMaCppBuild !== undefined && resolvedLLaMaCppBuild >= profile.minLLaMaCppBuild;
 }
 
 /** One file of a version's content. */
@@ -643,14 +643,14 @@ export interface IMergeInput {
 	/** `sourceKey` -> `contentId`, for versions resolved so far. */
 	readonly contentIds: ReadonlyMap<string, string>;
 	/** Build of the resolved llama.cpp, for serving compatibility. */
-	readonly resolvedLlamaCppBuild: number | undefined;
+	readonly resolvedLLaMaCppBuild: number | undefined;
 }
 
 /** One row per family: the serving-compatible build is offered, and another version of an installed family is its update. Installed families are always listed. Pure. */
 export function mergeCatalogFamilies(input: IMergeInput): IMergedCatalogFamily[] {
 	const offers = new Map<string, ILocalModelProfile>();
 	for (const profile of [...input.profiles].sort((a, b) => a.assetName.localeCompare(b.assetName))) {
-		if (isServingCompatible(profile, input.resolvedLlamaCppBuild) && !offers.has(profile.familyId)) {
+		if (isServingCompatible(profile, input.resolvedLLaMaCppBuild) && !offers.has(profile.familyId)) {
 			offers.set(profile.familyId, profile);
 		}
 	}
@@ -722,7 +722,7 @@ export interface IResolvedModelVersion {
 	readonly profile: ILocalModelProfile;
 	readonly files: readonly IDownloadFileSpec[];
 	readonly primaryFile: string;
-	readonly preset: ILlamaPreset;
+	readonly preset: ILLaMaPreset;
 	/** {@link computeContentId} of the published checksums; `undefined` until downloaded when a regional replica has none. */
 	readonly contentId: string | undefined;
 	/** The packaging folder the files were read from ({@link unwrapModelFolder}), below the SAS or `directoryPath` prefix. */
@@ -811,9 +811,9 @@ export function readCachedProfile(value: unknown): ILocalModelProfile | undefine
 	const modelFileName = optionalString('modelFileName', isSafeModelFileName);
 	const legacyModelUri = optionalString('modelUri', text => modelFileNameFromUri(text) !== undefined);
 	const createdTime = optionalString('createdTime', text => safeCreatedTime(text) === text);
-	const minLlamaCppBuild = record.minLlamaCppBuild;
+	const minLLaMaCppBuild = record.minLLaMaCppBuild;
 	if (licenseName === false || licenseUrl === false || directoryPath === false || modelFileName === false || legacyModelUri === false || createdTime === false
-		|| (minLlamaCppBuild !== undefined && (typeof minLlamaCppBuild !== 'number' || !Number.isSafeInteger(minLlamaCppBuild) || minLlamaCppBuild < 0))) {
+		|| (minLLaMaCppBuild !== undefined && (typeof minLLaMaCppBuild !== 'number' || !Number.isSafeInteger(minLLaMaCppBuild) || minLLaMaCppBuild < 0))) {
 		return undefined;
 	}
 	const fileName = modelFileName ?? (legacyModelUri ? modelFileNameFromUri(legacyModelUri) : undefined);
@@ -833,7 +833,7 @@ export function readCachedProfile(value: unknown): ILocalModelProfile | undefine
 		maxOutputTokens,
 		...(licenseName ? { licenseName } : {}),
 		...(licenseUrl ? { licenseUrl } : {}),
-		...(minLlamaCppBuild !== undefined ? { minLlamaCppBuild } : {}),
+		...(minLLaMaCppBuild !== undefined ? { minLLaMaCppBuild } : {}),
 		...(directoryPath ? { directoryPath } : {}),
 		...(fileName ? { modelFileName: fileName } : {}),
 		...(createdTime ? { createdTime } : {}),
@@ -903,13 +903,13 @@ export class ModelCatalog extends Disposable {
 	}
 
 	/** Merged families for the current snapshot. */
-	merge(installs: readonly ICatalogInstallFact[], resolvedLlamaCppBuild: number | undefined): IMergedCatalogFamily[] {
+	merge(installs: readonly ICatalogInstallFact[], resolvedLLaMaCppBuild: number | undefined): IMergedCatalogFamily[] {
 		const snapshot = this.snapshot;
 		return mergeCatalogFamilies({
 			profiles: snapshot.publicProfiles,
 			installs,
 			contentIds: snapshot.contentIds,
-			resolvedLlamaCppBuild,
+			resolvedLLaMaCppBuild,
 		});
 	}
 
@@ -1097,7 +1097,7 @@ export class ModelCatalog extends Disposable {
 			throw new LocalModelCatalogError('network', `Preset download failed with HTTP ${configResponse.status}`);
 		}
 		const configText = await this._readText(configResponse, PRESET_INI_MAX_BYTES, signal);
-		const presetResult = selection.configKind === 'json' ? parseLlamaConfigJson(configText, profile.assetName) : parseLlamaPreset(configText, profile.assetName);
+		const presetResult = selection.configKind === 'json' ? parseLLaMaConfigJson(configText, profile.assetName) : parseLLaMaPreset(configText, profile.assetName);
 		if (!presetResult.ok) {
 			throw new LocalModelCatalogError('invalidContent', 'Preset rejected');
 		}

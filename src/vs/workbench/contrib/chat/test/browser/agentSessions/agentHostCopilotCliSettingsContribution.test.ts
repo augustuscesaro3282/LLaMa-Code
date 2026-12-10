@@ -24,7 +24,7 @@ import { ContextKeyService } from '../../../../../../platform/contextkey/browser
 import { IContextKeyService } from '../../../../../../platform/contextkey/common/contextkey.js';
 import { IDefaultAccountService } from '../../../../../../platform/defaultAccount/common/defaultAccount.js';
 import { TestInstantiationService } from '../../../../../../platform/instantiation/test/common/instantiationServiceMock.js';
-import { LocalModelEnabledSettingId, LocalModelLlamaServerPathSettingId } from '../../../../../../platform/agentHost/common/localModel.js';
+import { LocalModelEnabledSettingId, LocalModelLLaMaServerPathSettingId } from '../../../../../../platform/agentHost/common/localModel.js';
 import { AgentHostCopilotCliSettingsContribution } from '../../../browser/agentSessions/agentHost/agentHostCopilotCliSettingsContribution.js';
 import { ChatContextKeys } from '../../../common/actions/chatContextKeys.js';
 import { IWorkbenchEnvironmentService } from '../../../../../services/environment/common/environmentService.js';
@@ -731,14 +731,14 @@ suite('AgentHostCopilotCliSettingsContribution', () => {
 		const localModelSchema: Record<string, ConfigPropertySchema> = {
 			[CopilotCliConfigKey.LocalModelEnabled]: { type: 'boolean', title: 'On-Device Models' },
 			[CopilotCliConfigKey.LocalModelUseInAuto]: { type: 'boolean', title: 'Use On-Device Model in Auto' },
-			[CopilotCliConfigKey.LocalModelLlamaServerPath]: { type: 'string', title: 'llama-server Path' },
+			[CopilotCliConfigKey.LocalModelLLaMaServerPath]: { type: 'string', title: 'llama-server Path' },
 			[CopilotCliConfigKey.LocalModelAccountGate]: { type: 'boolean', title: 'On-Device Models Allowed for Account' },
 		};
 		const mergedConfig = (service: MockAgentHostService) => Object.assign({}, ...service.dispatchedActions.map(a => (a.action as IRootConfigChangedAction).config));
 		const { agentHostService, defaultAccountService, contextKeyService } = setup(disposables, {
 			// Use in Auto is not set: it is forwarded as off.
 			[LocalModelEnabledSettingId]: true,
-			[LocalModelLlamaServerPathSettingId]: '  /opt/llama/llama-server ',
+			[LocalModelLLaMaServerPathSettingId]: '  /opt/llama/llama-server ',
 		});
 		agentHostService.setRootState(makeRootStateWithSchema(localModelSchema));
 		await flush();
@@ -758,7 +758,7 @@ suite('AgentHostCopilotCliSettingsContribution', () => {
 			signedOut: {
 				[CopilotCliConfigKey.LocalModelEnabled]: true,
 				[CopilotCliConfigKey.LocalModelUseInAuto]: false,
-				[CopilotCliConfigKey.LocalModelLlamaServerPath]: '/opt/llama/llama-server',
+				[CopilotCliConfigKey.LocalModelLLaMaServerPath]: '/opt/llama/llama-server',
 				[CopilotCliConfigKey.LocalModelAccountGate]: false,
 			},
 			signedIn: {

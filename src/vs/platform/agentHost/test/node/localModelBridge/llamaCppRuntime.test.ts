@@ -9,7 +9,7 @@ import * as os from 'os';
 import * as path from '../../../../../base/common/path.js';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
 import { NullLogService } from '../../../../log/common/log.js';
-import { buildArchitectureProbeArgs, buildProbeEnvironment, classifyArchitectureProbe, classifyLlamaProbeFailure, createLlamaRuntimeMissingError, createRuntimeUnsupportedModelError, LlamaCppRuntime, llamaArchitectureFirstBuild, parseLlamaServerHelp, parseLlamaServerVersion, qualifyLlamaServerHelp, sanitizeLlamaArchitecture } from '../../../node/copilot/localModelBridge/shim/llamaCppRuntime.js';
+import { buildArchitectureProbeArgs, buildProbeEnvironment, classifyArchitectureProbe, classifyLLaMaProbeFailure, createLLaMaRuntimeMissingError, createRuntimeUnsupportedModelError, LLaMaCppRuntime, llamaArchitectureFirstBuild, parseLLaMaServerHelp, parseLLaMaServerVersion, qualifyLLaMaServerHelp, sanitizeLLaMaArchitecture } from '../../../node/copilot/localModelBridge/shim/llamaCppRuntime.js';
 import { buildSyntheticGguf } from '../../../node/copilot/localModelBridge/shim/gguf.js';
 import type { IProcessRunner, IProcessRunOptions, IProcessRunResult } from '../../../node/copilot/localModelBridge/shim/processRunner.js';
 
@@ -95,7 +95,7 @@ const B11459_ARCH_SUPPORTED_STDERR = [
 ].join('\n');
 
 /** Where the directions point VS Code at a `llama-server`, as Settings names it. */
-const SERVER_PATH_SETTING = 'Chat \u203a Copilot \u203a Local Model: Llama Server Path (chat.copilot.localModel.llamaServerPath)';
+const SERVER_PATH_SETTING = 'Chat \u203a Copilot \u203a Local Model: LLaMa Server Path (chat.copilot.localModel.llamaServerPath)';
 
 /** The setting's `llama-server` (its real path, as the fake file system resolves it). */
 const EXE = 'C:\\llama\\llama-server.exe';
@@ -146,7 +146,7 @@ suite('localModel llamaCppRuntime', () => {
 	/** A runtime on a fake file system: `files` maps each existing regular file to its real path, size, modification time and libraries. */
 	function createRuntime(runner: FakeRunner, files: Map<string, { readonly realPath?: string; readonly size?: number; readonly mtimeMs?: number; readonly libraries?: string }> = new Map([[EXE, {}]])) {
 		const storage = createStorage();
-		const runtime = new LlamaCppRuntime({
+		const runtime = new LLaMaCppRuntime({
 			storage,
 			log: new NullLogService(),
 			runner,
@@ -162,20 +162,20 @@ suite('localModel llamaCppRuntime', () => {
 	}
 
 	test('parses --version in every format and --help from the option column only', () => {
-		const help = parseLlamaServerHelp(N1X_HELP);
+		const help = parseLLaMaServerHelp(N1X_HELP);
 		assert.deepStrictEqual({
-			n1x: parseLlamaServerVersion(N1X_VERSION),
-			plain: parseLlamaServerVersion('version: 6123 (abc1234)\nbuilt with cc'),
-			bPrefixed: parseLlamaServerVersion('version: b6123 (abc1234)'),
-			homebrew: parseLlamaServerVersion('version: 6600 (8ff20609)\nbuilt with Apple clang version 17.0.0 for arm64-apple-darwin24.4.0'),
-			semver: parseLlamaServerVersion('version: 1.2.3'),
-			garbage: parseLlamaServerVersion('llama-server: unknown option'),
+			n1x: parseLLaMaServerVersion(N1X_VERSION),
+			plain: parseLLaMaServerVersion('version: 6123 (abc1234)\nbuilt with cc'),
+			bPrefixed: parseLLaMaServerVersion('version: b6123 (abc1234)'),
+			homebrew: parseLLaMaServerVersion('version: 6600 (8ff20609)\nbuilt with Apple clang version 17.0.0 for arm64-apple-darwin24.4.0'),
+			semver: parseLLaMaServerVersion('version: 1.2.3'),
+			garbage: parseLLaMaServerVersion('llama-server: unknown option'),
 			proseFlagIgnored: help.flags.has('--spec-imaginary-flag-in-prose'),
 			splitMode: help.flags.has('--split-mode'),
 			specTypes: [...help.specTypes].includes('draft-dflash'),
-			qualified: qualifyLlamaServerHelp(help, true),
-			tooOld: qualifyLlamaServerHelp(parseLlamaServerHelp(HELP_WITHOUT_FIT), false),
-			noDflash: qualifyLlamaServerHelp(parseLlamaServerHelp(HELP_WITHOUT_DFLASH), false),
+			qualified: qualifyLLaMaServerHelp(help, true),
+			tooOld: qualifyLLaMaServerHelp(parseLLaMaServerHelp(HELP_WITHOUT_FIT), false),
+			noDflash: qualifyLLaMaServerHelp(parseLLaMaServerHelp(HELP_WITHOUT_DFLASH), false),
 		}, {
 			n1x: { version: '0.6.0-dev', build: 11459, commit: 'f498f864f' },
 			plain: { version: '6123', build: 6123, commit: 'abc1234' },
@@ -204,7 +204,7 @@ suite('localModel llamaCppRuntime', () => {
 		}, {
 			off: { runtime: {} },
 			unset: { runtime: {} },
-			relative: { code: 'runtimeNotFound', message: '`chat.copilot.localModel.llamaServerPath` must be the absolute path of an existing llama-server executable. Install a llama.cpp build, then set it to its llama-server and select Retry.', actions: ['getLlamaCpp', 'openSettings', 'retry'] },
+			relative: { code: 'runtimeNotFound', message: '`chat.copilot.localModel.llamaServerPath` must be the absolute path of an existing llama-server executable. Install a llama.cpp build, then set it to its llama-server and select Retry.', actions: ['getLLaMaCpp', 'openSettings', 'retry'] },
 			missing: 'runtimeNotFound',
 			calls: 0,
 		});
@@ -284,7 +284,7 @@ suite('localModel llamaCppRuntime', () => {
 		await fs.promises.writeFile(server, 'server');
 		await fs.promises.writeFile(path.join(directory, 'ggml-vulkan.dll'), 'broken');
 		const runner = new FakeRunner(llamaServer());
-		const runtime = new LlamaCppRuntime({ storage: createStorage(), log: new NullLogService(), runner, platform: process.platform, env: {}, tempDir });
+		const runtime = new LLaMaCppRuntime({ storage: createStorage(), log: new NullLogService(), runner, platform: process.platform, env: {}, tempDir });
 		const probesAfter = async (change: () => Promise<void>) => {
 			await change();
 			const before = runner.calls.length;
@@ -326,7 +326,7 @@ suite('localModel llamaCppRuntime', () => {
 			tooOldMessage: (await runtime.resolve({ enabled: true, settingPath: tooOld })).error?.message,
 		}, {
 			blocked: { shown: {}, capability: false, error: ['runtimeBlocked', ['openSettings']] },
-			tooOld: { shown: {}, capability: false, error: ['runtimeTooOld', ['getLlamaCpp', 'openSettings', 'retry']] },
+			tooOld: { shown: {}, capability: false, error: ['runtimeTooOld', ['getLLaMaCpp', 'openSettings', 'retry']] },
 			noDevice: { shown: {}, capability: false, error: ['gpuRuntimeMissing', ['retry']] },
 			tooOldMessage: `The llama-server at ${tooOld} is missing features VS Code needs (--fit). Install a newer llama.cpp build, then set ${SERVER_PATH_SETTING} to its llama-server and select Retry.`,
 		});
@@ -334,15 +334,15 @@ suite('localModel llamaCppRuntime', () => {
 
 	test('execution failures are classified per platform', () => {
 		assert.deepStrictEqual({
-			eperm: classifyLlamaProbeFailure(failed({ exitCode: undefined, spawnErrorCode: 'EPERM' }), 'win32'),
-			eacces: classifyLlamaProbeFailure(failed({ exitCode: undefined, spawnErrorCode: 'EACCES' }), 'linux'),
-			invalidImageHash: classifyLlamaProbeFailure(failed({ exitCode: 0xC0000428 }), 'win32'),
-			dllMissing: classifyLlamaProbeFailure(failed({ exitCode: 0xC0000135 }), 'win32'),
-			glibc: classifyLlamaProbeFailure(failed({ stderr: './llama-server: /lib/x86_64-linux-gnu/libstdc++.so.6: version `GLIBCXX_3.4.32\' not found' }), 'linux'),
-			vulkan: classifyLlamaProbeFailure(failed({ stderr: './llama-server: error while loading shared libraries: libvulkan.so.1: cannot open shared object file: No such file or directory' }), 'linux'),
-			sharedObject: classifyLlamaProbeFailure(failed({ stderr: 'error while loading shared libraries: libgomp.so.1: cannot open shared object file' }), 'linux'),
-			gatekeeper: classifyLlamaProbeFailure(failed({ exitCode: undefined, signal: 'SIGKILL' }), 'darwin'),
-			timeout: classifyLlamaProbeFailure(failed({ exitCode: undefined, signal: 'SIGKILL', timedOut: true }), 'linux'),
+			eperm: classifyLLaMaProbeFailure(failed({ exitCode: undefined, spawnErrorCode: 'EPERM' }), 'win32'),
+			eacces: classifyLLaMaProbeFailure(failed({ exitCode: undefined, spawnErrorCode: 'EACCES' }), 'linux'),
+			invalidImageHash: classifyLLaMaProbeFailure(failed({ exitCode: 0xC0000428 }), 'win32'),
+			dllMissing: classifyLLaMaProbeFailure(failed({ exitCode: 0xC0000135 }), 'win32'),
+			glibc: classifyLLaMaProbeFailure(failed({ stderr: './llama-server: /lib/x86_64-linux-gnu/libstdc++.so.6: version `GLIBCXX_3.4.32\' not found' }), 'linux'),
+			vulkan: classifyLLaMaProbeFailure(failed({ stderr: './llama-server: error while loading shared libraries: libvulkan.so.1: cannot open shared object file: No such file or directory' }), 'linux'),
+			sharedObject: classifyLLaMaProbeFailure(failed({ stderr: 'error while loading shared libraries: libgomp.so.1: cannot open shared object file' }), 'linux'),
+			gatekeeper: classifyLLaMaProbeFailure(failed({ exitCode: undefined, signal: 'SIGKILL' }), 'darwin'),
+			timeout: classifyLLaMaProbeFailure(failed({ exitCode: undefined, signal: 'SIGKILL', timedOut: true }), 'linux'),
 		}, {
 			eperm: { code: 'runtimeBlocked' },
 			eacces: { code: 'runtimeBlocked' },
@@ -382,14 +382,14 @@ suite('localModel llamaCppRuntime', () => {
 			blocked: classifyArchitectureProbe(failed({ exitCode: undefined, spawnErrorCode: 'EPERM' })),
 			cleanExit: classifyArchitectureProbe(ok('')),
 			aborted: classifyArchitectureProbe(failed({ aborted: true, stderr: B11459_ARCH_UNSUPPORTED_STDERR })),
-			names: ['maion-coder', 'qwen3', 'gpt-oss', 'ernie4_5-moe', 'a.b', 'Qwen3', '', '-coder', 'maion coder', 'x\';rm', 'x'.repeat(64), 'x'.repeat(65)].map(sanitizeLlamaArchitecture),
+			names: ['maion-coder', 'qwen3', 'gpt-oss', 'ernie4_5-moe', 'a.b', 'Qwen3', '', '-coder', 'maion coder', 'x\';rm', 'x'.repeat(64), 'x'.repeat(65)].map(sanitizeLLaMaArchitecture),
 			args: buildArchitectureProbeArgs(PROBE_GGUF),
 			error: createRuntimeUnsupportedModelError('0.6.0-dev (b11459)', 'Example Flash 1.0'),
 			errorWithoutVersion: createRuntimeUnsupportedModelError(undefined, 'Example Flash 1.0').message,
 			packagedArchitecture: createRuntimeUnsupportedModelError('0.6.0-dev (b11459)', 'Some Coder', 'qwen3').actions,
 			newArchitecture: createRuntimeUnsupportedModelError('0.6.0-dev (b11459)', 'MAI Code 1.1 Flash', 'maion-coder'),
 			newArchitectureWithoutVersion: createRuntimeUnsupportedModelError(undefined, 'MAI Code 1.1 Flash', 'MAION-CODER').message,
-			missing: createLlamaRuntimeMissingError('MAI Code 1.1 Flash'),
+			missing: createLLaMaRuntimeMissingError('MAI Code 1.1 Flash'),
 			firstBuilds: ['maion-coder', 'qwen3', undefined, '__proto__'].map(llamaArchitectureFirstBuild),
 		}, {
 			unsupported: 'unsupported',
@@ -408,21 +408,21 @@ suite('localModel llamaCppRuntime', () => {
 			error: {
 				code: 'runtimeUnsupportedModel',
 				message: `This llama.cpp build (0.6.0-dev (b11459)) can't run Example Flash 1.0. Install a llama.cpp build that supports it, then set ${SERVER_PATH_SETTING} to its llama-server and select Retry.`,
-				actions: ['getLlamaCpp', 'openSettings', 'retry'],
+				actions: ['getLLaMaCpp', 'openSettings', 'retry'],
 			},
 			errorWithoutVersion: `This llama.cpp build can't run Example Flash 1.0. Install a llama.cpp build that supports it, then set ${SERVER_PATH_SETTING} to its llama-server and select Retry.`,
-			packagedArchitecture: ['getLlamaCpp', 'openSettings', 'retry'],
+			packagedArchitecture: ['getLLaMaCpp', 'openSettings', 'retry'],
 			// MAI's architecture needs llama.cpp b11658 or later (ggml-org/llama.cpp#29778): the directions name that release.
 			newArchitecture: {
 				code: 'runtimeUnsupportedModel',
 				message: `This llama.cpp build (0.6.0-dev (b11459)) can't run MAI Code 1.1 Flash. Install llama.cpp b11658 or later, then set ${SERVER_PATH_SETTING} to its llama-server and select Retry.`,
-				actions: ['getLlamaCpp', 'openSettings', 'retry'],
+				actions: ['getLLaMaCpp', 'openSettings', 'retry'],
 			},
 			newArchitectureWithoutVersion: `This llama.cpp build can't run MAI Code 1.1 Flash. Install llama.cpp b11658 or later, then set ${SERVER_PATH_SETTING} to its llama-server and select Retry.`,
 			missing: {
 				code: 'runtimeNotFound',
 				message: `MAI Code 1.1 Flash needs llama.cpp to run. Install a llama.cpp build that supports it, then set ${SERVER_PATH_SETTING} to its llama-server and select Retry.`,
-				actions: ['getLlamaCpp', 'openSettings', 'retry'],
+				actions: ['getLLaMaCpp', 'openSettings', 'retry'],
 			},
 			firstBuilds: [11658, undefined, undefined, undefined],
 		});

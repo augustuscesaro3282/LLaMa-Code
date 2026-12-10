@@ -91,7 +91,7 @@ export const enum CopilotCliConfigKey {
 	/** Whether Auto may route to the active on-device model. Read live at dispatch. */
 	LocalModelUseInAuto = 'localModelUseInAuto',
 	/** Absolute path to the user's `llama-server`; empty means there is no llama.cpp to run. */
-	LocalModelLlamaServerPath = 'localModelLlamaServerPath',
+	LocalModelLLaMaServerPath = 'localModelLLaMaServerPath',
 	/** Account-dependent part of the on-device gate, computed by the workbench: preview features allowed, signed in, AI features enabled. */
 	LocalModelAccountGate = 'localModelAccountGate',
 	/** Whether Copilot adds its `Co-authored-by` trailer to the commits it creates. On by default. */
@@ -505,10 +505,10 @@ export const copilotCliConfigSchema = createSchema({
 		description: localize('agentHost.config.localModelUseInAuto.description', "When enabled, Auto can route turns to the active on-device model, with cloud fallback. {0}", getLocalModelSafetyDisclosure()),
 		default: false,
 	}),
-	[CopilotCliConfigKey.LocalModelLlamaServerPath]: schemaProperty<string>({
+	[CopilotCliConfigKey.LocalModelLLaMaServerPath]: schemaProperty<string>({
 		type: 'string',
-		title: localize('agentHost.config.localModelLlamaServerPath.title', "llama-server Path"),
-		description: localize('agentHost.config.localModelLlamaServerPath.description', "Absolute path to the llama-server executable that serves on-device models. VS Code doesn't install llama.cpp."),
+		title: localize('agentHost.config.localModelLLaMaServerPath.title', "llama-server Path"),
+		description: localize('agentHost.config.localModelLLaMaServerPath.description', "Absolute path to the llama-server executable that serves on-device models. VS Code doesn't install llama.cpp."),
 		default: '',
 	}),
 	[CopilotCliConfigKey.LocalModelAccountGate]: schemaProperty<boolean>({

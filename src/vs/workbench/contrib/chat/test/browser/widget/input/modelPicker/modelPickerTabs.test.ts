@@ -101,7 +101,7 @@ suite('Model picker destinations', () => {
 	const gpt = createModel('gpt-5-5', 'GPT-5.5');
 	const claude = createModel('claude-sonnet-5', 'Claude Sonnet 5');
 	const gemini = createModel('gemini-3-1-pro', 'Gemini 3.1 Pro');
-	const llama = createModel('llama-3', 'Llama 3', { vendor: 'ollama', isBYOK: true });
+	const llama = createModel('llama-3', 'LLaMa 3', { vendor: 'ollama', isBYOK: true });
 	const mistral = createModel('mistral', 'Mistral Large', { vendor: 'openai', isBYOK: true });
 
 	const summarize = (models: readonly ILanguageModelChatMetadataAndIdentifier[], placeholders: readonly IModelPickerProviderPlaceholder[] = []) =>
@@ -262,7 +262,7 @@ suite('Model picker destinations', () => {
 			isBYOK: true,
 			modelGroupId: 'copilotcli',
 		});
-		const relayedByok = createModel('llama-3', 'Llama 3', {
+		const relayedByok = createModel('llama-3', 'LLaMa 3', {
 			vendor: 'agent-host-copilotcli',
 			isBYOK: true,
 			modelGroupId: 'ollama',
@@ -273,7 +273,7 @@ suite('Model picker destinations', () => {
 				{ id: 'builtIn', label: 'GitHub Copilot', models: ['GPT-5.5', 'CLI Model'] },
 				// The relayed model carries the host's vendor, so that is the identity it
 				// is keyed by; only the group supplies the name the user reads.
-				{ id: providerId('agent-host-copilotcli', 'Ollama'), label: 'Ollama', models: ['Llama 3'] },
+				{ id: providerId('agent-host-copilotcli', 'Ollama'), label: 'Ollama', models: ['LLaMa 3'] },
 			],
 		);
 	});
@@ -345,7 +345,7 @@ suite('Model picker destinations', () => {
 			summarize([gpt, llama]),
 			[
 				{ id: 'builtIn', label: 'GitHub Copilot', models: ['GPT-5.5'] },
-				{ id: providerId('ollama', 'Ollama'), label: 'Ollama', models: ['Llama 3'] },
+				{ id: providerId('ollama', 'Ollama'), label: 'Ollama', models: ['LLaMa 3'] },
 			],
 		);
 	});
@@ -355,7 +355,7 @@ suite('Model picker destinations', () => {
 			summarize([gpt, mistral, llama]),
 			[
 				{ id: 'builtIn', label: 'GitHub Copilot', models: ['GPT-5.5'] },
-				{ id: providerId('ollama', 'Ollama'), label: 'Ollama', models: ['Llama 3'] },
+				{ id: providerId('ollama', 'Ollama'), label: 'Ollama', models: ['LLaMa 3'] },
 				{ id: providerId('openai', 'OpenAI'), label: 'OpenAI', models: ['Mistral Large'] },
 			],
 		);
@@ -473,12 +473,12 @@ suite('Model picker destinations', () => {
 			models: [llama],
 			selectedModelId: undefined,
 			pinnedModelIds: [],
-			controlModels: { 'llama-3': { label: 'Llama 3', featured: true, exists: true } },
+			controlModels: { 'llama-3': { label: 'LLaMa 3', featured: true, exists: true } },
 			showSuggested: false,
 		});
 		assert.deepStrictEqual(
 			{ suggested: sections.suggested.length, other: sections.other.map(model => model.metadata.name) },
-			{ suggested: 0, other: ['Llama 3'] },
+			{ suggested: 0, other: ['LLaMa 3'] },
 		);
 	});
 
@@ -495,7 +495,7 @@ suite('Model picker destinations', () => {
 				suggested: sections.suggested.length,
 				other: sections.other.map(model => model.metadata.name),
 			},
-			{ suggested: 0, other: ['Llama 3', 'Mistral Large'] },
+			{ suggested: 0, other: ['LLaMa 3', 'Mistral Large'] },
 		);
 	});
 

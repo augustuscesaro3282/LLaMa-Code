@@ -10,7 +10,7 @@ import type { LanguageModelChatTool } from 'vscode';
 export enum TokenizerType {
 	CL100K = 'cl100k_base',
 	O200K = 'o200k_base',
-	Llama3 = 'llama3',
+	LLaMa3 = 'llama3',
 }
 
 export interface ITokenizer extends ITsxTokenizer<OutputMode.Raw> {

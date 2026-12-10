@@ -75,7 +75,7 @@ const statuses = {
 	}),
 	// The model was selected, but loading it found no llama.cpp to run it.
 	runtimeMissing: createStatus([installedFamily], {
-		active: { familyId: family.familyId, contentId: 'c1', servingGeneration: 0, server: 'error', error: { code: 'runtimeNotFound', message: 'llama.cpp isn\'t set up on this device. Get llama.cpp, or set chat.copilot.localModel.llamaServerPath.', actions: ['getLlamaCpp', 'openSettings', 'retry'] } },
+		active: { familyId: family.familyId, contentId: 'c1', servingGeneration: 0, server: 'error', error: { code: 'runtimeNotFound', message: 'llama.cpp isn\'t set up on this device. Get llama.cpp, or set chat.copilot.localModel.llamaServerPath.', actions: ['getLLaMaCpp', 'openSettings', 'retry'] } },
 	}),
 } satisfies Record<string, ILocalModelStatusV1>;
 

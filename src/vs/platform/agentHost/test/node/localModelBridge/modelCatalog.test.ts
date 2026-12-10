@@ -9,7 +9,7 @@ import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/tes
 import { NullLogService } from '../../../../log/common/log.js';
 import type { ILocalModelHttpClient, ILocalModelHttpRequest, ILocalModelHttpResponse } from '../../../node/copilot/localModelBridge/shim/downloader.js';
 import { buildSyntheticGguf } from '../../../node/copilot/localModelBridge/shim/gguf.js';
-import { parseLlamaPreset } from '../../../node/copilot/localModelBridge/shim/llamaPreset.js';
+import { parseLLaMaPreset } from '../../../node/copilot/localModelBridge/shim/llamaPreset.js';
 import { buildTagSearchBody, computeCatalogState, computeContentId, deriveCapiId, isSafeLicenseUrl, isServingCompatible, LocalModelCatalogError, mergeCatalogFamilies, ModelCatalog, parseBlobListXml, sanitizeDisplayName, selectModelFiles, sourceKey, unwrapModelFolder, validateLocalModelVersion, type ICatalogInstallFact, type ILocalModelProfile, type IMergeInput } from '../../../node/copilot/localModelBridge/shim/modelCatalog.js';
 
 // #region Fixtures
@@ -56,7 +56,7 @@ const MAI: IVersionFixture = {
 /** A model outside the Auto allowlist, served from llama.cpp b11000. */
 const EXAMPLE = withVersion(MAI, {
 	metadata: { displayName: 'Example Coder', githubCopilotLocalRequirements: { downloadBytes: 56_688_835_228, peakDiskBytes: 58_000_000_000, recommendedVramBytes: 30_000_000_000 } },
-	tags: { minLlamaCppBuild: 'b11000', directoryPath: 'example/2' },
+	tags: { minLLaMaCppBuild: 'b11000', directoryPath: 'example/2' },
 });
 const OTHER = withVersion(MAI, { metadata: { displayName: 'Some Other Coder' }, tags: { directoryPath: 'other/1' } });
 
@@ -264,7 +264,7 @@ suite('localModel modelCatalog', () => {
 			// The `autoLocalCapiId` tag is not honoured: the CAPI id comes from the asset name only.
 			ignoredAutoId: profile('azureml', 'MAI-Code-1.1-Flash', '3', withVersion(MAI, { tags: { autoLocalCapiId: 'other-model-local' } })).capiId,
 			ignoredBadAutoId: reasonFor({ tags: { autoLocalCapiId: 'model&sv=2024&sig=SECRET-local' } }),
-			badMinBuild: reasonFor({ tags: { minLlamaCppBuild: 'latest' } }),
+			badMinBuild: reasonFor({ tags: { minLLaMaCppBuild: 'latest' } }),
 			traversal: reasonFor({ tags: { directoryPath: '../../etc' } }),
 			sanitized: sanitizeDisplayName('  MAI\u202E Code\u0007   Flash  '),
 			registryName: profile('azureml', 'MAI-Code-1.1-Flash', '3').displayName,
@@ -302,7 +302,7 @@ suite('localModel modelCatalog', () => {
 			license: ['MAI Model License', 'https://opensource.org/license/mit'],
 			ignoredAutoId: 'mai-code-1.1-flash-local',
 			ignoredBadAutoId: 'ok',
-			badMinBuild: 'tag:minLlamaCppBuild',
+			badMinBuild: 'tag:minLLaMaCppBuild',
 			traversal: 'tag:directoryPath',
 			sanitized: 'MAI Code Flash',
 			registryName: 'MAI Code 1.1 Flash',
@@ -312,7 +312,7 @@ suite('localModel modelCatalog', () => {
 
 	test('capiId derivation: the asset name only, lowercased, -on-device replaced by -local, -local never doubled (the table shared with the Copilot CLI and app); the KNOWN_AUTO_LOCAL_IDS gate and serving compatibility', () => {
 		const other = profile('azureml', 'Some-Coder', '1', OTHER);
-		const otherWithMin = profile('azureml', 'Some-Coder', '1', withVersion(OTHER, { tags: { minLlamaCppBuild: 'b11000' } }));
+		const otherWithMin = profile('azureml', 'Some-Coder', '1', withVersion(OTHER, { tags: { minLLaMaCppBuild: 'b11000' } }));
 		// The CAPI id cases the Copilot CLI and app share.
 		const table: [string, string][] = [
 			['MAI-Code-1.1-Flash-On-Device', 'mai-code-1.1-flash-local'],
@@ -345,7 +345,7 @@ suite('localModel modelCatalog', () => {
 				unknownMinMet: isServingCompatible(otherWithMin, 11459),
 				unknownMinNotMet: isServingCompatible(otherWithMin, 10999),
 			},
-			mergedWithoutBuild: mergeCatalogFamilies({ profiles: [other], installs: [], contentIds: new Map(), resolvedLlamaCppBuild: undefined }).length,
+			mergedWithoutBuild: mergeCatalogFamilies({ profiles: [other], installs: [], contentIds: new Map(), resolvedLLaMaCppBuild: undefined }).length,
 		}, {
 			table: [],
 			productionMai: ['mai-code-1.1-flash-local', true],
@@ -363,7 +363,7 @@ suite('localModel modelCatalog', () => {
 		const pubNext = profile('azureml', 'MAI-Code-1.1-Flash-On-Device', '2');
 		const example = profile('azureml', 'Example-Coder', '2', EXAMPLE);
 		const install = (contentId: string, channelVersion: string): ICatalogInstallFact => ({ familyId: 'mai-code-1.1-flash-local', assetName: 'MAI-Code-1.1-Flash-On-Device', contentId, channelVersion, owned: true, adopted: false });
-		const merge = (input: Partial<IMergeInput>) => mergeCatalogFamilies({ profiles: [], installs: [], contentIds: new Map(), resolvedLlamaCppBuild: 11459, ...input }).map(family => ({
+		const merge = (input: Partial<IMergeInput>) => mergeCatalogFamilies({ profiles: [], installs: [], contentIds: new Map(), resolvedLLaMaCppBuild: 11459, ...input }).map(family => ({
 			familyId: family.familyId,
 			offer: family.offer ? `${family.offer.registry}:${family.offer.version}` : undefined,
 			install: family.install?.channelVersion,
@@ -372,7 +372,7 @@ suite('localModel modelCatalog', () => {
 		const ids = (entries: [ILocalModelProfile, string][]) => new Map(entries.map(([p, id]) => [sourceKey(p), id]));
 		assert.deepStrictEqual({
 			offered: merge({ profiles: [pub, example] }),
-			exampleWithOldBuild: merge({ profiles: [example], resolvedLlamaCppBuild: 10999 }),
+			exampleWithOldBuild: merge({ profiles: [example], resolvedLLaMaCppBuild: 10999 }),
 			installedVersion: merge({ profiles: [pub], installs: [install('X', '1')] }),
 			newerVersion: merge({ profiles: [pubNext], installs: [install('X', '1')], contentIds: ids([[pubNext, 'Y']]) }),
 			newerVersionSameContent: merge({ profiles: [pubNext], installs: [install('X', '1')], contentIds: ids([[pubNext, 'X']]) }),
@@ -748,7 +748,7 @@ suite('localModel modelCatalog', () => {
 		const log = new CapturingLog();
 		const { catalog } = createCatalog(http, { log });
 		const resolvedProfile = profile('azureml', 'MAI-Code-1.1-Flash-On-Device', '1');
-		const preset = parseLlamaPreset(MAI_INI, 'MAI-Code-1.1-Flash');
+		const preset = parseLLaMaPreset(MAI_INI, 'MAI-Code-1.1-Flash');
 		assert.ok(preset.ok);
 		const files = [{ relativePath: 'model.gguf', url: 'https://acct.blob.core.windows.net/c/model.gguf?sv=2024&sig=SAS1', sizeBytes: 1024, sha256: 'a'.repeat(64), etag: '"e"' }];
 		const read = await catalog.readPrimaryArchitecture({ profile: resolvedProfile, files, primaryFile: 'model.gguf', preset: preset.preset, contentId: 'c' }, new AbortController().signal);

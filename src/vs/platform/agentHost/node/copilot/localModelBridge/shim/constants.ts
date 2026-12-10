@@ -53,7 +53,7 @@ export const LOCAL_MODEL_FLAVOR = 'GGUF';
 /** Optional serving hints VS Code reads from Azure ML tags (string values). They never make a model eligible or change its published facts. */
 export const LOCAL_MODEL_TAGS = {
 	licenseUrl: 'licenseUrl',
-	minLlamaCppBuild: 'minLlamaCppBuild',
+	minLLaMaCppBuild: 'minLLaMaCppBuild',
 	directoryPath: 'directoryPath',
 	modelUri: 'modelUri',
 } as const;

@@ -476,7 +476,7 @@ suite('LocalModelSetupProgress', () => {
 	});
 
 	test('failures offer their remedies, without Details; a disconnect interrupts a running operation', () => {
-		const notFound = { code: 'runtimeNotFound', message: 'llama.cpp isn\'t set up on this device.', actions: ['getLlamaCpp', 'openSettings', 'retry'] } as const;
+		const notFound = { code: 'runtimeNotFound', message: 'llama.cpp isn\'t set up on this device.', actions: ['getLLaMaCpp', 'openSettings', 'retry'] } as const;
 		const { connection, commands, opener, visible, show } = setup(createStatus([withOperation({ state: 'error', phase: 'resolving', error: notFound })]));
 		const failed = describeNotice(visible());
 		for (const label of ['Open Settings', 'Get llama.cpp']) {
@@ -504,7 +504,7 @@ suite('LocalModelSetupProgress', () => {
 	});
 
 	test('a failure for want of a usable llama.cpp, before the download, in a model change or at load, offers Open Settings, Retry and Get llama.cpp', () => {
-		const remedies = ['getLlamaCpp', 'openSettings', 'retry'] as const;
+		const remedies = ['getLLaMaCpp', 'openSettings', 'retry'] as const;
 		const notFound = { code: 'runtimeNotFound', message: 'llama.cpp isn\'t set up on this device. Get llama.cpp, or set chat.copilot.localModel.llamaServerPath.', actions: remedies } as const;
 		const unsupported = { code: 'runtimeUnsupportedModel', message: 'This llama.cpp build (0.6.0-dev (b11459)) can\'t run Example Flash 1.0 yet. Get a newer llama.cpp, or set chat.copilot.localModel.llamaServerPath to a build that supports it.', actions: remedies } as const;
 		const run = (error: typeof notFound | typeof unsupported, failed: ILocalModelStatusV1) => {
@@ -525,10 +525,10 @@ suite('LocalModelSetupProgress', () => {
 			opened: ['https://github.com/ggml-org/llama.cpp/releases'],
 		});
 		assert.deepStrictEqual({
-			swapWithoutLlamaCpp: run(notFound, createStatus([withOperation({ id: 'swap-1', kind: 'swap', state: 'error', phase: 'loading', error: notFound }, installedFamily)], { active: { ...readyActive, server: 'stopped' } })),
+			swapWithoutLLaMaCpp: run(notFound, createStatus([withOperation({ id: 'swap-1', kind: 'swap', state: 'error', phase: 'loading', error: notFound }, installedFamily)], { active: { ...readyActive, server: 'stopped' } })),
 			unsupportedBeforeDownload: run(unsupported, createStatus([withOperation({ state: 'error', phase: 'resolving', error: unsupported })])),
 		}, {
-			swapWithoutLlamaCpp: expected(notFound, 'swap-1'),
+			swapWithoutLLaMaCpp: expected(notFound, 'swap-1'),
 			unsupportedBeforeDownload: expected(unsupported, 'op-1'),
 		});
 	});

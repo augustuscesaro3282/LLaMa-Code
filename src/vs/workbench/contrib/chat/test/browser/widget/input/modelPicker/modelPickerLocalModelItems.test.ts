@@ -275,7 +275,7 @@ suite('ModelPickerLocalModelItems', () => {
 
 	test('rows of installed models and errors', () => {
 		const family = createFamily({ install, offer });
-		const unsupportedModel = { code: 'runtimeUnsupportedModel', message: 'This llama.cpp build can\'t run Example Flash 1.0 yet.', actions: ['getLlamaCpp', 'openSettings', 'retry'] } as const;
+		const unsupportedModel = { code: 'runtimeUnsupportedModel', message: 'This llama.cpp build can\'t run Example Flash 1.0 yet.', actions: ['getLLaMaCpp', 'openSettings', 'retry'] } as const;
 		const cases: Record<string, ILocalModelStatusV1> = {
 			notActive: createStatus([family, otherFamily], activeFor(otherFamily.familyId)),
 			startsWhenNeeded: createStatus([family], activeFor(family.familyId, { server: 'stopped' })),
@@ -286,7 +286,7 @@ suite('ModelPickerLocalModelItems', () => {
 			updateAvailable: createStatus([{ ...family, install: { ...install, update: { contentId: 'c2', downloadBytes: 2 * GB } } }], activeFor(family.familyId)),
 			downloadFailed: createStatus([createFamily({ offer, operation: { id: 'op1', kind: 'setup', state: 'error', resumeOnStartup: false, error: { code: 'network', message: 'The download was interrupted.', actions: ['retry'] } } })]),
 			orphan: createStatus([family], activeFor(family.familyId, { server: 'error', error: { code: 'orphan', message: 'A previous server is still running.', actions: ['retry', 'stopPrevious'] } })),
-			runtimeTooOld: createStatus([createFamily({ offer, operation: { id: 'op1', kind: 'setup', state: 'error', resumeOnStartup: false, error: { code: 'runtimeTooOld', message: 'The llama-server is too old.', actions: ['getLlamaCpp', 'openSettings', 'retry'] } } })]),
+			runtimeTooOld: createStatus([createFamily({ offer, operation: { id: 'op1', kind: 'setup', state: 'error', resumeOnStartup: false, error: { code: 'runtimeTooOld', message: 'The llama-server is too old.', actions: ['getLLaMaCpp', 'openSettings', 'retry'] } } })]),
 			runtimeUnsupportedModel: createStatus([family], activeFor(family.familyId, { server: 'error', error: unsupportedModel })),
 		};
 		const actual = Object.fromEntries(Object.entries(cases).map(([name, status]) => [name, rowsFor(status)[0]]));

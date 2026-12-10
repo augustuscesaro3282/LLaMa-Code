@@ -197,7 +197,7 @@ suite('localModel contract', () => {
 			emptyNonce: isLocalModelRequest({ nonce: '', action: 'start' }),
 			// An older client's consent also says how llama.cpp is provided: only the scope counts.
 			olderClientConsent: isLocalModelRequest({ nonce: 'n', action: 'setUp', familyId: 'f', consent: { scope: 's', runtimeChoice: 'useDetected' } }),
-			getLlamaCppIsNotARequest: isLocalModelRequest({ nonce: 'n', action: 'getLlamaCpp' }),
+			getLLaMaCppIsNotARequest: isLocalModelRequest({ nonce: 'n', action: 'getLLaMaCpp' }),
 			setContextSize: isLocalModelRequest({ nonce: 'n', action: 'setContextSize', familyId: 'f', contextTokens: 131072 }),
 			setContextSizeWithoutTokens: isLocalModelRequest({ nonce: 'n', action: 'setContextSize', familyId: 'f' }),
 			setContextSizeWithoutFamily: isLocalModelRequest({ nonce: 'n', action: 'setContextSize', contextTokens: 131072 }),
@@ -216,7 +216,7 @@ suite('localModel contract', () => {
 			removedReplaceWithPublic: false,
 			emptyNonce: false,
 			olderClientConsent: true,
-			getLlamaCppIsNotARequest: false,
+			getLLaMaCppIsNotARequest: false,
 			setContextSize: true,
 			setContextSizeWithoutTokens: false,
 			setContextSizeWithoutFamily: false,

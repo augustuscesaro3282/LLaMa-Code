@@ -6,7 +6,7 @@
 import type { ITelemetryService } from '../../../../../telemetry/common/telemetry.js';
 import type { LocalModelDeviceConfidence, LocalModelServingProfile } from '../../../../common/localModel.js';
 import { FOOTPRINT_FACTOR, FOOTPRINT_OVERHEAD_BYTES, NEAR_FIT_RATIO, REDUCED_CONTEXT_STEPS, SYSTEM_MEMORY_RESERVE_MIN_BYTES, SYSTEM_MEMORY_RESERVE_RATIO } from './constants.js';
-import type { ILlamaPresetOverrides } from './llamaPreset.js';
+import type { ILLaMaPresetOverrides } from './llamaPreset.js';
 
 /* Fit classes, device listing and serving profiles; all pure. */
 
@@ -15,7 +15,7 @@ const MIB = 1024 * 1024;
 // #region `--list-devices` (Stage B)
 
 /** One GPU device reported by `llama-server --list-devices`. */
-export interface ILlamaDevice {
+export interface ILLaMaDevice {
 	/** llama.cpp device name, bound at spawn with `--device` (for example `Vulkan0`). */
 	readonly name: string;
 	readonly description: string;
@@ -47,10 +47,10 @@ export function backendFromDeviceName(name: string): string {
 }
 
 /** Parses `--list-devices` output (`<name>: <description> (<total> MiB, <free> MiB free)` per device, or `(none)`); `undefined` when unrecognizable. Pure. */
-export function parseListDevicesOutput(output: string): ILlamaDevice[] | undefined {
+export function parseListDevicesOutput(output: string): ILLaMaDevice[] | undefined {
 	const lines = output.split(/\r?\n/);
 	const headerIndex = lines.findIndex(line => /^\s*Available devices:\s*$/.test(line));
-	const devices: ILlamaDevice[] = [];
+	const devices: ILLaMaDevice[] = [];
 	let sawNone = false;
 	for (const line of headerIndex >= 0 ? lines.slice(headerIndex + 1) : lines) {
 		if (/^\s*\(none\)\s*$/.test(line)) {
@@ -154,11 +154,11 @@ export interface IServingProfile {
 	readonly fit: 'full' | 'near';
 	readonly ctxSize: number;
 	readonly ctxReduced: boolean;
-	readonly overrides: ILlamaPresetOverrides;
+	readonly overrides: ILLaMaPresetOverrides;
 }
 
 /** `near-fit` overrides: llama.cpp places what fits and spills the rest to RAM; the small draft stays on the GPU. */
-export const NEAR_FIT_OVERRIDES: ILlamaPresetOverrides = { fit: 'on', nGpuLayers: 'auto', specDraftNgl: 'all' };
+export const NEAR_FIT_OVERRIDES: ILLaMaPresetOverrides = { fit: 'on', nGpuLayers: 'auto', specDraftNgl: 'all' };
 
 /** Context sizes to try for the last-resort reduction: below the selected size, never below the last step. */
 export function reducedContextSteps(ctxSize: number): number[] {

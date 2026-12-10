@@ -190,7 +190,7 @@ const MANY_EFFORT_MODEL = createModel('gpt-5-6-terra', 'GPT-5.6 Terra', {
 const DEMOTED_MODELS = Array.from({ length: 21 }, (_, index) => createModel(`older-${index}`, `Older Model ${index + 1}`));
 
 const OLLAMA_MODELS = [
-	createModel('llama-3-70b', 'Llama 3 70B', { vendor: 'ollama', isBYOK: true }),
+	createModel('llama-3-70b', 'LLaMa 3 70B', { vendor: 'ollama', isBYOK: true }),
 	createModel('mistral-large', 'Mistral Large', { vendor: 'ollama', isBYOK: true }),
 ];
 
@@ -223,7 +223,7 @@ const RELAYED_MODELS = [
 	createModel('auto', 'Auto', { vendor: 'agent-host-copilotcli', isBYOK: true, modelGroupId: 'copilot', detail: '10% off', effortValues: [...autoModeTiers], effortLabels: autoModeTiers.map(getAutoModeTierLabel), effortDescriptions: autoModeTiers.map(tier => getAutoModeTierDescription(tier) ?? ''), effortDefault: defaultAutoModeTier }),
 	createModel('gpt-5-5', 'GPT-5.5', { vendor: 'agent-host-copilotcli', isBYOK: true, byokModelIdentifier: 'copilot/gpt-5-5', modelGroupId: 'copilot', category: 'powerful', priceCategory: 'high' }),
 	createModel('claude-sonnet-5', 'Claude Sonnet 5', { vendor: 'agent-host-copilotcli', isBYOK: true, modelGroupId: 'copilot', category: 'powerful' }),
-	createModel('llama-3-70b', 'Llama 3 70B', { vendor: 'agent-host-copilotcli', isBYOK: true, modelGroupId: 'ollama' }),
+	createModel('llama-3-70b', 'LLaMa 3 70B', { vendor: 'agent-host-copilotcli', isBYOK: true, modelGroupId: 'ollama' }),
 ];
 /**
  * A relayed Copilot list as long as a typical one. Copilot's tab sets the popup's

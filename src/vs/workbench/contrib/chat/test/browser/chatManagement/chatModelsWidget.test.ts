@@ -247,7 +247,7 @@ suite('ChatModelsWidget', () => {
 		});
 
 		test('keeps rendering ordinary metadata', () => {
-			const model = createModel({ name: 'Llama 3.2 (Ollama)', id: 'llama3.2:latest', version: '2024-09-25', tooltip: 'Contributed by Ollama @ localhost', statusIcon, pricing: '1x' });
+			const model = createModel({ name: 'LLaMa 3.2 (Ollama)', id: 'llama3.2:latest', version: '2024-09-25', tooltip: 'Contributed by Ollama @ localhost', statusIcon, pricing: '1x' });
 
 			const hover = render(getModelHoverContent(model));
 			const nameHover = render(getModelNameHoverContent(model));
@@ -255,7 +255,7 @@ suite('ChatModelsWidget', () => {
 			assert.deepStrictEqual({
 				links: [...hover.links, ...nameHover.links],
 				icons: [hover.icons, nameHover.icons],
-				text: [hover.text.includes('Llama 3.2 (Ollama)'), hover.text.includes('llama3.2:latest@2024-09-25'), hover.text.includes('Contributed by Ollama @ localhost'), hover.text.includes('Pricing: 1x')],
+				text: [hover.text.includes('LLaMa 3.2 (Ollama)'), hover.text.includes('llama3.2:latest@2024-09-25'), hover.text.includes('Contributed by Ollama @ localhost'), hover.text.includes('Pricing: 1x')],
 			}, {
 				links: [],
 				icons: [1, 1],

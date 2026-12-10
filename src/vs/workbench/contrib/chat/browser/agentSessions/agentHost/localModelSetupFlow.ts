@@ -8,7 +8,7 @@ import { Disposable } from '../../../../../../base/common/lifecycle.js';
 import { derived, IObservable } from '../../../../../../base/common/observable.js';
 import { localize } from '../../../../../../nls.js';
 import { IAgentConnection } from '../../../../../../platform/agentHost/common/agentService.js';
-import { computeLocalModelConsentScope, LocalModelEnabledSettingId, LocalModelLlamaServerPathSettingId, type ILocalModelConsent, type ILocalModelFamilyV1, type ILocalModelLoadV1, type ILocalModelOfferV1, type ILocalModelStatusV1 } from '../../../../../../platform/agentHost/common/localModel.js';
+import { computeLocalModelConsentScope, LocalModelEnabledSettingId, LocalModelLLaMaServerPathSettingId, type ILocalModelConsent, type ILocalModelFamilyV1, type ILocalModelLoadV1, type ILocalModelOfferV1, type ILocalModelStatusV1 } from '../../../../../../platform/agentHost/common/localModel.js';
 import { ICommandService } from '../../../../../../platform/commands/common/commands.js';
 import { IConfigurationService } from '../../../../../../platform/configuration/common/configuration.js';
 import { IContextKeyService } from '../../../../../../platform/contextkey/common/contextkey.js';
@@ -33,7 +33,7 @@ export function observeLocalModelUiEnabled(configurationService: IConfigurationS
 
 /** Opens the Settings editor at `chat.copilot.localModel.llamaServerPath`. */
 export function openLocalModelServerPathSetting(commandService: ICommandService): Promise<unknown> {
-	return commandService.executeCommand('workbench.action.openSettings', `@id:${LocalModelLlamaServerPathSettingId}`);
+	return commandService.executeCommand('workbench.action.openSettings', `@id:${LocalModelLLaMaServerPathSettingId}`);
 }
 
 // #endregion

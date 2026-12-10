@@ -55,15 +55,15 @@ const NON_ARGUMENT_KEYS = new Set(['ctx-size', 'parallel', 'load-on-startup']);
 const SPECULATIVE_KEYS = new Set(['spec-type', 'spec-draft-n-max', 'spec-draft-p-min', 'spec-draft-ngl', 'spec-draft-model']);
 
 /** One validated `key = value` entry, in file order. */
-export interface ILlamaPresetEntry {
+export interface ILLaMaPresetEntry {
 	readonly key: string;
 	readonly value: string;
 }
 
 /** A validated preset. */
-export interface ILlamaPreset {
+export interface ILLaMaPreset {
 	readonly section: string;
-	readonly entries: readonly ILlamaPresetEntry[];
+	readonly entries: readonly ILLaMaPresetEntry[];
 	readonly ctxSize: number | undefined;
 	readonly parallel: number | undefined;
 	/** The DFlash companion GGUF (bare file name), when the preset uses speculative decoding. */
@@ -72,8 +72,8 @@ export interface ILlamaPreset {
 	readonly primaryModel?: string;
 }
 
-export type LlamaPresetParseResult =
-	| { readonly ok: true; readonly preset: ILlamaPreset }
+export type LLaMaPresetParseResult =
+	| { readonly ok: true; readonly preset: ILLaMaPreset }
 	| { readonly ok: false; readonly reason: string };
 
 function isValidValue(kind: PresetValueKind, value: string): boolean {
@@ -96,14 +96,14 @@ function isValidValue(kind: PresetValueKind, value: string): boolean {
  * Parses and validates `llama-default.ini` for `assetName`: `version = 1`, exactly one section named after the asset,
  * allowlisted keys at most once each, and `jinja` not disabled (agent sessions need tool calls). Pure.
  */
-export function parseLlamaPreset(text: string, assetName: string): LlamaPresetParseResult {
+export function parseLLaMaPreset(text: string, assetName: string): LLaMaPresetParseResult {
 	if (text.length > PRESET_INI_MAX_BYTES) {
 		return { ok: false, reason: 'tooLarge' };
 	}
 	let version: string | undefined;
 	let section: string | undefined;
 	let sectionCount = 0;
-	const entries: ILlamaPresetEntry[] = [];
+	const entries: ILLaMaPresetEntry[] = [];
 	const seen = new Set<string>();
 	for (const rawLine of text.replace(/^\uFEFF/, '').split(/\r?\n/)) {
 		const line = rawLine.trim();
@@ -154,7 +154,7 @@ export function parseLlamaPreset(text: string, assetName: string): LlamaPresetPa
 }
 
 /** Cross-key rules shared by both preset formats. */
-function finishPreset(section: string, entries: readonly ILlamaPresetEntry[], primaryModel: string | undefined): LlamaPresetParseResult {
+function finishPreset(section: string, entries: readonly ILLaMaPresetEntry[], primaryModel: string | undefined): LLaMaPresetParseResult {
 	const get = (key: string) => entries.find(entry => entry.key === key)?.value;
 	const parallel = get('parallel') !== undefined ? Number(get('parallel')) : undefined;
 	if (parallel !== undefined && parallel > PRESET_MAX_PARALLEL) {
@@ -185,10 +185,10 @@ const CONFIG_JSON_FIELDS = new Set(['model', 'draftModel', 'ctxSize', 'parallel'
 const CONFIG_JSON_FIELD_KEYS = new Set(['ctx-size', 'parallel', 'load-on-startup', 'n-gpu-layers', 'spec-draft-model']);
 
 /**
- * Parses and validates `llama-config.json` into the same preset shape as {@link parseLlamaPreset}: bare GGUF names and
+ * Parses and validates `llama-config.json` into the same preset shape as {@link parseLLaMaPreset}: bare GGUF names and
  * an `args` list of allowlisted flags, with the INI's cross-key rules. `--jinja` is added when absent, as tool calls need it. Pure.
  */
-export function parseLlamaConfigJson(text: string, assetName: string): LlamaPresetParseResult {
+export function parseLLaMaConfigJson(text: string, assetName: string): LLaMaPresetParseResult {
 	if (text.length > PRESET_INI_MAX_BYTES || text.includes('\0')) {
 		return { ok: false, reason: 'tooLarge' };
 	}
@@ -229,7 +229,7 @@ export function parseLlamaConfigJson(text: string, assetName: string): LlamaPres
 	if (!Array.isArray(args) || args.some(arg => typeof arg !== 'string')) {
 		return { ok: false, reason: 'invalidValue:args' };
 	}
-	const entries: ILlamaPresetEntry[] = [];
+	const entries: ILLaMaPresetEntry[] = [];
 	const seen = new Set<string>();
 	for (let index = 0; index < args.length; index++) {
 		const flag: string = args[index];
@@ -273,7 +273,7 @@ export function parseLlamaConfigJson(text: string, assetName: string): LlamaPres
 }
 
 /** Profile overrides applied on top of the preset. */
-export interface ILlamaPresetOverrides {
+export interface ILLaMaPresetOverrides {
 	readonly fit?: 'on' | 'off';
 	readonly nGpuLayers?: string;
 	readonly specDraftNgl?: string;
@@ -285,13 +285,13 @@ export interface ILlamaPresetOverrides {
 }
 
 /** What the probe of the resolved `llama-server` found. */
-export interface ILlamaServerFlagSupport {
+export interface ILLaMaServerFlagSupport {
 	/** Every long flag listed by `--help` (for example `--cache-ram`). */
 	readonly flags: ReadonlySet<string>;
 	readonly dflashSupported: boolean;
 }
 
-export interface ILlamaPresetArgs {
+export interface ILLaMaPresetArgs {
 	readonly args: readonly string[];
 	/** Whether speculative decoding is part of the arguments. */
 	readonly speculative: boolean;
@@ -306,7 +306,7 @@ const BOOLEAN_FLAG_KEYS = new Set(['jinja', 'no-host']);
  * and the speculative configuration dropped as a whole when unsupported. `--spec-draft-model` comes last but one, before
  * `--jinja`, matching the MAI v3 golden. Pure.
  */
-export function buildLlamaPresetArgs(preset: ILlamaPreset, support: ILlamaServerFlagSupport, overrides: ILlamaPresetOverrides = {}): ILlamaPresetArgs {
+export function buildLLaMaPresetArgs(preset: ILLaMaPreset, support: ILLaMaServerFlagSupport, overrides: ILLaMaPresetOverrides = {}): ILLaMaPresetArgs {
 	const speculative = !!preset.draftModel && support.dflashSupported && !overrides.dropSpeculative;
 	const overrideValues: Record<string, string | undefined> = {
 		'fit': overrides.fit,

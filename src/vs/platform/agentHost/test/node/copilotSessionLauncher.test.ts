@@ -1561,7 +1561,7 @@ suite('synthesizeByokSessionConfig', () => {
 		const registration = registry.register('client-1', connectionOf([
 			{ vendor: 'acme', id: 'claude', name: 'Acme Claude', maxContextWindowTokens: 200000, maxPromptTokens: 32000, maxOutputTokens: 4000, supportsVision: true },
 			{ vendor: 'acme', id: 'gpt', name: undefined, maxContextWindowTokens: undefined, supportsVision: false },
-			{ vendor: 'globex', id: 'llama', name: 'Globex Llama' },
+			{ vendor: 'globex', id: 'llama', name: 'Globex LLaMa' },
 		]));
 		const proxy = countingProxy();
 
@@ -1577,7 +1577,7 @@ suite('synthesizeByokSessionConfig', () => {
 			models: [
 				{ id: 'claude', provider: 'acme', modelId: 'claude', name: 'Acme Claude', maxContextWindowTokens: 200000, maxPromptTokens: 32000, maxOutputTokens: 4000, capabilities: { supports: { vision: true } } },
 				{ id: 'gpt', provider: 'acme', modelId: 'gpt', capabilities: { supports: { vision: false } } },
-				{ id: 'llama', provider: 'globex', modelId: 'llama', name: 'Globex Llama' },
+				{ id: 'llama', provider: 'globex', modelId: 'llama', name: 'Globex LLaMa' },
 			],
 		});
 	});

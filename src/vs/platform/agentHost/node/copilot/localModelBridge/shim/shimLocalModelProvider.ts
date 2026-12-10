@@ -31,8 +31,8 @@ import { createLocalModelAcquisitionError, findResumablePartial, LocalModelDownl
 import { detectChatTemplateThinking, type LocalModelThinkingSupport } from '../localModelThinking.js';
 import { estimateContextMemory, estimateContextMemoryBytes, hasRecurrentLayers, LLAMA_DEFAULT_BATCH, LLAMA_DEFAULT_UBATCH, readGgufArchitectureFromFile, readGgufModelMetadataFromFile, type GgufArchitectureRead, type IGgufModelMetadata } from './gguf.js';
 import { GpuMemoryProbe, NVIDIA_VENDOR_ID, toLocalModelDeviceVendor, type IGpuAdapter, type IGpuMemoryProbeResult } from './gpuMemoryProbe.js';
-import { createLlamaRuntimeError, createLlamaRuntimeMissingError, getFlagSupport, getLlamaServerKey, LlamaCppRuntime, sanitizeLlamaArchitecture, type ILlamaRuntimeResolution, type LlamaArchitectureSupport } from './llamaCppRuntime.js';
-import { buildLlamaPresetArgs, parseLlamaConfigJson, parseLlamaPreset, type ILlamaPreset } from './llamaPreset.js';
+import { createLLaMaRuntimeError, createLLaMaRuntimeMissingError, getFlagSupport, getLLaMaServerKey, LLaMaCppRuntime, sanitizeLLaMaArchitecture, type ILLaMaRuntimeResolution, type LLaMaArchitectureSupport } from './llamaCppRuntime.js';
+import { buildLLaMaPresetArgs, parseLLaMaConfigJson, parseLLaMaPreset, type ILLaMaPreset } from './llamaPreset.js';
 import { isSha256Hex, isValidCapiId, isValidFamilyId, LocalModelCatalogError, ModelCatalog, sanitizeDisplayName, sourceKey, toLocalModelOffer, computeCatalogState, type ILocalModelProfile, type IMergedCatalogFamily, type IResolvedModelVersion } from './modelCatalog.js';
 import { NodeLongLivedProcessSpawner, NodeProcessControl, NodeProcessRunner, type IProcessRunner } from './processRunner.js';
 import { computeLocalModelLimits, createLocalModelRouterEnv, type ILocalModelRouterEnv } from './requestRouter.js';
@@ -40,7 +40,7 @@ import { RouteTable } from './routeTable.js';
 import { getServerErrorActions, orphanMessage, ownedElsewhereMessage, reportLocalModelServer, ServerSupervisor, type IServerLaunchPlan, type IServerLoadProgress, type IServerLoadRecord, type IServerSupervisorState, type ServerAdmission } from './serverSupervisor.js';
 import { LocalModelServingError, systemLocalModelClock, type IDirectFamilyLookup, type ILocalModelClock, type ILocalModelFamilyLimits, type ILocalModelLiveGates, type IServingIdentity, type IServingLease, type IServingSnapshot } from './servingAccess.js';
 import { ServingAccess } from './servingAccessImpl.js';
-import { checkAdmission, chooseServingProfile, computeFitClass, computeFootprintBytes, isOfferableFit, reportLocalModelEligibility, spareSystemMemoryAfterAdmission, toGiB, type IAdmissionInput, type ILlamaDevice, type LocalModelFitResult } from './servingProfile.js';
+import { checkAdmission, chooseServingProfile, computeFitClass, computeFootprintBytes, isOfferableFit, reportLocalModelEligibility, spareSystemMemoryAfterAdmission, toGiB, type IAdmissionInput, type ILLaMaDevice, type LocalModelFitResult } from './servingProfile.js';
 import { AZURE_ML_MODELS_DIR_NAME, LocalModelStore, LocalModelStoreError, type ILocalModelInstalledVersion, toCatalogInstallFact } from './store.js';
 import { TurnLedger } from './turnLedger.js';
 
@@ -64,8 +64,8 @@ export type IShimCatalog = Pick<ModelCatalog, 'snapshot' | 'onDidChange' | 'isSt
 /** The store surface the provider uses ({@link LocalModelStore}). */
 export type IShimStore = Pick<LocalModelStore, 'familyDir' | 'versionDir' | 'beginVersion' | 'commitVersion' | 'listInstalled' | 'verifyAdoptedVersion' | 'pruneOwnedVersions' | 'removeFamily' | 'checkDiskSpace'>;
 
-/** The runtime surface the provider uses ({@link LlamaCppRuntime}). */
-export type IShimRuntime = Pick<LlamaCppRuntime, 'resolve' | 'listDevices' | 'checkArchitectureSupport'>;
+/** The runtime surface the provider uses ({@link LLaMaCppRuntime}). */
+export type IShimRuntime = Pick<LLaMaCppRuntime, 'resolve' | 'listDevices' | 'checkArchitectureSupport'>;
 
 /** The provider's dependencies, injected so tests can supply fakes. */
 export interface IShimLocalModelProviderHost {
@@ -101,7 +101,7 @@ export interface IShimLocalModelProviderHost {
 // #region Durable state (AH storage)
 
 const PROVIDER_STATE_KEY = 'localModel.provider';
-/** A {@link IProviderState.speculativeUnsupported} entry: the llama-server's key ({@link getLlamaServerKey}) and content id. */
+/** A {@link IProviderState.speculativeUnsupported} entry: the llama-server's key ({@link getLLaMaServerKey}) and content id. */
 const SPECULATIVE_KEY_PATTERN = /^[0-9a-f]{64}:[0-9a-f]{64}$/;
 const SPECULATIVE_UNSUPPORTED_MAX = 64;
 
@@ -352,7 +352,7 @@ export function selectCandidateDevice<T extends Pick<ICandidateDevice, 'totalByt
 }
 
 /** Whether a `--list-devices` device draws on system RAM, using the Stage A adapters. Pure. */
-export function isUnifiedMemoryDevice(device: Pick<ILlamaDevice, 'description' | 'backend'>, adapters: readonly Pick<IGpuAdapter, 'description' | 'unifiedMemory'>[]): boolean {
+export function isUnifiedMemoryDevice(device: Pick<ILLaMaDevice, 'description' | 'backend'>, adapters: readonly Pick<IGpuAdapter, 'description' | 'unifiedMemory'>[]): boolean {
 	if (device.backend === 'metal') {
 		return true;
 	}
@@ -401,7 +401,7 @@ export function computeLocalModelContext(input: ILocalModelContextInput): ILocal
 }
 
 /** The effective `--ubatch-size` of a preset: llama.cpp caps it at `--batch-size`. Pure. */
-export function presetUbatchTokens(preset: Pick<ILlamaPreset, 'entries'>): number {
+export function presetUbatchTokens(preset: Pick<ILLaMaPreset, 'entries'>): number {
 	const value = (key: string, fallback: number) => {
 		const entry = preset.entries.find(candidate => candidate.key === key)?.value;
 		const parsed = entry !== undefined ? Number(entry) : NaN;
@@ -453,7 +453,7 @@ export function buildLocalModelSessionConfig(rows: readonly ILocalModelModelRow[
 }
 
 /** The fallback preset of a foreign install without a valid `llama-config.json` or `llama-default.ini`: no extra arguments. */
-function minimalPreset(assetName: string, ctxSize: number | undefined, parallel: number | undefined): ILlamaPreset {
+function minimalPreset(assetName: string, ctxSize: number | undefined, parallel: number | undefined): ILLaMaPreset {
 	return { section: assetName, entries: [{ key: 'jinja', value: 'true' }], ctxSize, parallel, draftModel: undefined };
 }
 
@@ -515,7 +515,7 @@ interface IOperation {
 	/** The model architecture read before the download (validated), for telemetry and the load after it. */
 	architecture?: string;
 	/** The architecture probe's answer for {@link architecture} (when a qualified llama.cpp could be asked), for telemetry and the load after it. */
-	architectureSupport?: LlamaArchitectureSupport;
+	architectureSupport?: LLaMaArchitectureSupport;
 	autoResumed: boolean;
 	started: number;
 }
@@ -554,7 +554,7 @@ export class ShimLocalModelProvider extends Disposable implements ILocalModelPro
 	private _initialized = false;
 	private _stageA: IGpuMemoryProbeResult | undefined;
 	private _topologyKey = '';
-	private _runtime: ILlamaRuntimeResolution = { runtime: {} };
+	private _runtime: ILLaMaRuntimeResolution = { runtime: {} };
 	/** Serializes runtime resolutions ({@link _refreshRuntime}). */
 	private readonly _runtimeResolution = this._register(new Throttler());
 	/** The current activation: aborted and replaced whenever pending loads are superseded. */
@@ -890,12 +890,12 @@ export class ShimLocalModelProvider extends Disposable implements ILocalModelPro
 		return firstSafeDisplayName(this._merged().find(family => family.familyId === familyId)?.displayName, this._state.families[familyId]?.displayName, this._installFor(familyId)?.assetName);
 	}
 
-	private async _readPreset(install: ILocalModelInstalledVersion): Promise<ILlamaPreset> {
+	private async _readPreset(install: ILocalModelInstalledVersion): Promise<ILLaMaPreset> {
 		const presetFile = install.manifest.files.find(file => file.path.toLowerCase() === PRESET_JSON_FILE_NAME)
 			?? install.manifest.files.find(file => file.path.toLowerCase() === PRESET_INI_FILE_NAME.toLowerCase());
 		const text = presetFile ? await this._host.readTextFile(path.join(install.versionDir, presetFile.path), PRESET_INI_MAX_BYTES) : undefined;
 		const parsed = presetFile && text !== undefined
-			? presetFile.path.toLowerCase() === PRESET_JSON_FILE_NAME ? parseLlamaConfigJson(text, install.assetName) : parseLlamaPreset(text, install.assetName)
+			? presetFile.path.toLowerCase() === PRESET_JSON_FILE_NAME ? parseLLaMaConfigJson(text, install.assetName) : parseLLaMaPreset(text, install.assetName)
 			: undefined;
 		if (parsed?.ok) {
 			return parsed.preset;
@@ -907,12 +907,12 @@ export class ShimLocalModelProvider extends Disposable implements ILocalModelPro
 		return minimalPreset(install.assetName, serve.ctxSize > 0 ? serve.ctxSize : undefined, serve.parallel > 0 ? serve.parallel : undefined);
 	}
 
-	private _ctxSizeOf(install: ILocalModelInstalledVersion, preset: ILlamaPreset): number {
+	private _ctxSizeOf(install: ILocalModelInstalledVersion, preset: ILLaMaPreset): number {
 		const serve = install.manifest.serveOptions.ctxSize;
 		return preset.ctxSize ?? (Number.isSafeInteger(serve) && serve > 0 ? serve : 4096);
 	}
 
-	private _parallelOf(install: ILocalModelInstalledVersion, preset: ILlamaPreset): number {
+	private _parallelOf(install: ILocalModelInstalledVersion, preset: ILLaMaPreset): number {
 		const value = preset.parallel ?? install.manifest.serveOptions.parallel;
 		return Number.isSafeInteger(value) ? Math.min(PRESET_MAX_PARALLEL, Math.max(1, value)) : 1;
 	}
@@ -1018,7 +1018,7 @@ export class ShimLocalModelProvider extends Disposable implements ILocalModelPro
 			return true;
 		}
 		const support = getFlagSupport(capability);
-		return support.dflashSupported && support.flags.has('--device-draft') && !this._state.speculativeUnsupported.includes(`${getLlamaServerKey(capability)}:${install.contentId}`);
+		return support.dflashSupported && support.flags.has('--device-draft') && !this._state.speculativeUnsupported.includes(`${getLLaMaServerKey(capability)}:${install.contentId}`);
 	}
 
 	/** The selectable context sizes of a family and its selection, from the given facts and header. */
@@ -1962,7 +1962,7 @@ export class ShimLocalModelProvider extends Disposable implements ILocalModelPro
 			files: resolved.files.map((file, index) => ({ path: file.relativePath, totalBytes: file.sizeBytes, sha256: download.sha256s[index], etag: file.etag ?? '' })),
 			ctxSize: resolved.preset.ctxSize ?? 4096,
 			parallel: resolved.preset.parallel ?? 1,
-			args: buildLlamaPresetArgs(resolved.preset, support).args,
+			args: buildLLaMaPresetArgs(resolved.preset, support).args,
 			displayName: profile.displayName,
 			capiId: profile.capiId,
 			autoCapable: profile.autoCapable,
@@ -2016,7 +2016,7 @@ export class ShimLocalModelProvider extends Disposable implements ILocalModelPro
 	 * supports it. Never blocks the download: a model this llama.cpp can't run is downloaded but not loaded.
 	 */
 	private async _checkArchitecture(operation: IOperation, read: GgufArchitectureRead): Promise<void> {
-		const architecture = read.kind === 'found' ? sanitizeLlamaArchitecture(read.architecture) : undefined;
+		const architecture = read.kind === 'found' ? sanitizeLLaMaArchitecture(read.architecture) : undefined;
 		operation.architecture = architecture;
 		operation.architectureSupport = undefined;
 		const capability = this._runtime.capability;
@@ -2820,7 +2820,7 @@ export class ShimLocalModelProvider extends Disposable implements ILocalModelPro
 			if (runtime.error) {
 				throw new LocalModelServingError(runtime.error.code, runtime.error.message, runtime.error.actions);
 			}
-			const missing = createLlamaRuntimeMissingError(displayName);
+			const missing = createLLaMaRuntimeMissingError(displayName);
 			throw new LocalModelServingError(missing.code, missing.message, missing.actions);
 		}
 		const preset = await this._readPreset(install);
@@ -2838,7 +2838,7 @@ export class ShimLocalModelProvider extends Disposable implements ILocalModelPro
 		const parallel = this._parallelOf(install, preset);
 		const facts: IServeFacts = { contentId: install.contentId, ctxSize: this._ctxSizeOf(install, preset), parallel, ubatch: presetUbatchTokens(preset), draftModel: preset.draftModel };
 		// A DFlash configuration that crashed this exact build with this content before is skipped directly.
-		const speculativeKey = `${getLlamaServerKey(capability)}:${install.contentId}`;
+		const speculativeKey = `${getLLaMaServerKey(capability)}:${install.contentId}`;
 		const speculative = hasDraft && !this._state.speculativeUnsupported.includes(speculativeKey);
 		const usedDraft = speculative && draft ? { bytes: draft.bytes, metadata: await this._readMetadata(draft.filePath) } : undefined;
 		// The selected context size (per slot); the preset's own size is only its upper bound.
@@ -2847,7 +2847,7 @@ export class ShimLocalModelProvider extends Disposable implements ILocalModelPro
 		const realPath = capability.realPath;
 		const devices = await host.runtime.listDevices(realPath);
 		if (!devices) {
-			throw new LocalModelServingError('gpuRuntimeMissing', createLlamaRuntimeError({ code: 'gpuRuntimeMissing' }, {}).message);
+			throw new LocalModelServingError('gpuRuntimeMissing', createLLaMaRuntimeError({ code: 'gpuRuntimeMissing' }, {}).message);
 		}
 		const adapters = this._stageA?.adapters ?? [];
 		const candidates = devices.map(device => ({ ...device, unifiedMemory: isUnifiedMemoryDevice(device, adapters) })).sort((a, b) => b.totalBytes - a.totalBytes);
@@ -2885,7 +2885,7 @@ export class ShimLocalModelProvider extends Disposable implements ILocalModelPro
 				this._logService.info(`[LocalModel] Keeping ${ctxCheckpoints} context checkpoint(s) instead of ${RECURRENT_MODEL_CTX_CHECKPOINTS}: not enough free system memory`);
 			}
 		};
-		const architecture = sanitizeLlamaArchitecture(metadata.architecture);
+		const architecture = sanitizeLLaMaArchitecture(metadata.architecture);
 		return {
 			familyId,
 			contentId: install.contentId,
@@ -2905,7 +2905,7 @@ export class ShimLocalModelProvider extends Disposable implements ILocalModelPro
 			...(architecture ? { architecture } : {}),
 			initialConfig: { flashAttn: presetFlashAttn, speculative, ctxSize: profile.ctxSize },
 			onSpeculativeUnsupported: () => this._recordSpeculativeUnsupported(speculativeKey),
-			buildArgs: config => buildLlamaPresetArgs(preset, support, {
+			buildArgs: config => buildLLaMaPresetArgs(preset, support, {
 				...profile.overrides,
 				...(config.flashAttn && config.flashAttn !== presetFlashAttn ? { flashAttn: config.flashAttn } : {}),
 				...(config.speculative ? {} : { dropSpeculative: true }),
@@ -2929,7 +2929,7 @@ export class ShimLocalModelProvider extends Disposable implements ILocalModelPro
 		}
 		const devices = await host.runtime.listDevices(realPath, signal);
 		if (!devices) {
-			return { admitted: false, error: createLlamaRuntimeError({ code: 'gpuRuntimeMissing' }, {}) };
+			return { admitted: false, error: createLLaMaRuntimeError({ code: 'gpuRuntimeMissing' }, {}) };
 		}
 		const adapters = this._stageA?.adapters ?? [];
 		const device = devices.find(candidate => candidate.name === selected.name && candidate.description === selected.description)
@@ -3107,7 +3107,7 @@ export function createNodeShimLocalModelProviderHost(options: INodeShimLocalMode
 		createCatalog: () => new ModelCatalog({ http, storage, log, telemetry, productVersion: options.productVersion }),
 		store: new LocalModelStore({ copilotHome: options.copilotHome, storage, log }),
 		downloader: new ModelDownloader({ http, log, telemetry }),
-		runtime: new LlamaCppRuntime({ storage, log, runner, platform, env, tempDir: path.join(options.tempDir, 'vscode-local-model-probe') }),
+		runtime: new LLaMaCppRuntime({ storage, log, runner, platform, env, tempDir: path.join(options.tempDir, 'vscode-local-model-probe') }),
 		gpuProbe: new GpuMemoryProbe(storage, runner, undefined, undefined, undefined, log),
 		createSupervisor: supervisorLog => new ServerSupervisor({
 			spawner: new NodeLongLivedProcessSpawner(platform),

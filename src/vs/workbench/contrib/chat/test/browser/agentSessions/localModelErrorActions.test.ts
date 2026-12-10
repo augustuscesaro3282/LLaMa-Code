@@ -34,7 +34,7 @@ suite('localModelErrorActions', () => {
 		await runLocalModelErrorAction('retry', undefined, context);
 		await runLocalModelErrorAction('stopPrevious', undefined, context);
 		await runLocalModelErrorAction('openSettings', undefined, context);
-		await runLocalModelErrorAction('getLlamaCpp', undefined, context);
+		await runLocalModelErrorAction('getLLaMaCpp', undefined, context);
 		assert.deepStrictEqual({ labels: localModelErrorActions.map(getLocalModelErrorActionLabel), calls }, {
 			labels: ['Retry', 'Stop Previous Server', 'Open Settings', 'Get llama.cpp'],
 			calls: [

@@ -82,7 +82,7 @@ const STATES = {
 	TooSlowForAuto: status([family('active', 'Example Flash 1.0', { install, offer })], active('active', { autoEligible: false, profile: 'near-fit' })),
 	Errors: status([
 		family('network', 'Interrupted Download', { offer, operation: { id: 'op1', kind: 'setup', state: 'error', resumeOnStartup: false, error: { code: 'network', message: 'The download was interrupted. Select Retry to resume.', actions: ['retry'] } } }),
-		family('runtime', 'Old Runtime', { offer, operation: { id: 'op2', kind: 'setup', state: 'error', resumeOnStartup: false, error: { code: 'runtimeTooOld', message: 'The llama-server at C:\\llama\\llama-server.exe is missing features VS Code needs (--fit). Install a newer llama.cpp build, then set Chat \u203a Copilot \u203a Local Model: Llama Server Path (chat.copilot.localModel.llamaServerPath) to its llama-server and select Retry.', actions: ['getLlamaCpp', 'openSettings', 'retry'] } } }),
+		family('runtime', 'Old Runtime', { offer, operation: { id: 'op2', kind: 'setup', state: 'error', resumeOnStartup: false, error: { code: 'runtimeTooOld', message: 'The llama-server at C:\\llama\\llama-server.exe is missing features VS Code needs (--fit). Install a newer llama.cpp build, then set Chat \u203a Copilot \u203a Local Model: LLaMa Server Path (chat.copilot.localModel.llamaServerPath) to its llama-server and select Retry.', actions: ['getLLaMaCpp', 'openSettings', 'retry'] } } }),
 		family('orphan', 'Orphaned Server', { install, offer }),
 	], active('orphan', { server: 'error', error: { code: 'orphan', message: 'A previous server is still running.', actions: ['retry', 'stopPrevious'] } })),
 	// A model that isn't downloaded can't be selected: Download, the download's progress or Paused shows where an installed model's summary would be.
@@ -106,7 +106,7 @@ function qwen(overrides: Partial<ILocalModelFamilyV1> = {}): ILocalModelFamilyV1
 	return family('qwen', 'Qwen Coder', { install: qwenInstall, offer: qwenOffer, consentGiven: true, context: ON_DEVICE_CONTEXT.qwen, ...overrides });
 }
 
-const llamaCppDirections = ['getLlamaCpp', 'openSettings', 'retry'] as const;
+const llamaCppDirections = ['getLLaMaCpp', 'openSettings', 'retry'] as const;
 const downloading = { ...running, id: 'op1', phase: 'downloading', completedBytes: 23.8 * GB, totalBytes: 56.7 * GB, bytesPerSecond: 48 * 1024 * 1024 } as const;
 /** Loading, 12 s into a load whose last comparable one took 31 s. */
 const loadingWithEstimate = () => status([exampleFlash()], active('example-flash', { server: 'starting', load: { step: 'loading', startedAt: Date.now() - 12_000, expectedMs: 31_000 } }));
@@ -114,16 +114,16 @@ const loadingWithEstimate = () => status([exampleFlash()], active('example-flash
 /** The detail page of one family in each state a user meets, opened as the show-details command does; a load's status is taken when it renders. */
 const DETAILS: Record<string, { readonly familyId: string; readonly status: ILocalModelStatusV1 | (() => ILocalModelStatusV1); readonly pendingStops?: readonly string[]; readonly motionReduced?: boolean; readonly focusStateIcon?: boolean }> = {
 	/** Download covers only the model: its size, source and license; loading it needs llama.cpp, which VS Code doesn't install. */
-	DetailsDownloadNoLlamaCpp: { familyId: 'example-flash', status: status([family('example-flash', 'Example Flash 1.0', { offer, entry })], undefined, { runtime: {} }) },
+	DetailsDownloadNoLLaMaCpp: { familyId: 'example-flash', status: status([family('example-flash', 'Example Flash 1.0', { offer, entry })], undefined, { runtime: {} }) },
 	/** Downloaded, but no usable llama.cpp: loading it gives directions, with Get llama.cpp, Open Settings and Retry. */
-	DetailsNeedsLlamaCpp: {
+	DetailsNeedsLLaMaCpp: {
 		familyId: 'example-flash',
-		status: status([exampleFlash()], active('example-flash', { server: 'error', error: { code: 'runtimeNotFound', message: 'Example Flash 1.0 needs llama.cpp to run. Install a llama.cpp build that supports it, then set Chat \u203a Copilot \u203a Local Model: Llama Server Path (chat.copilot.localModel.llamaServerPath) to its llama-server and select Retry.', actions: llamaCppDirections } }), { runtime: {} }),
+		status: status([exampleFlash()], active('example-flash', { server: 'error', error: { code: 'runtimeNotFound', message: 'Example Flash 1.0 needs llama.cpp to run. Install a llama.cpp build that supports it, then set Chat \u203a Copilot \u203a Local Model: LLaMa Server Path (chat.copilot.localModel.llamaServerPath) to its llama-server and select Retry.', actions: llamaCppDirections } }), { runtime: {} }),
 	},
 	/** The llama.cpp set can't run the model's architecture, which a newer release can (MAI needs b11658, ggml-org/llama.cpp#29778). */
-	DetailsUnsupportedLlamaCpp: {
+	DetailsUnsupportedLLaMaCpp: {
 		familyId: 'example-flash',
-		status: status([exampleFlash()], active('example-flash', { server: 'error', error: { code: 'runtimeUnsupportedModel', message: 'This llama.cpp build (b11459) can\'t run Example Flash 1.0. Install llama.cpp b11658 or later, then set Chat \u203a Copilot \u203a Local Model: Llama Server Path (chat.copilot.localModel.llamaServerPath) to its llama-server and select Retry.', actions: llamaCppDirections } })),
+		status: status([exampleFlash()], active('example-flash', { server: 'error', error: { code: 'runtimeUnsupportedModel', message: 'This llama.cpp build (b11459) can\'t run Example Flash 1.0. Install llama.cpp b11658 or later, then set Chat \u203a Copilot \u203a Local Model: LLaMa Server Path (chat.copilot.localModel.llamaServerPath) to its llama-server and select Retry.', actions: llamaCppDirections } })),
 	},
 	DetailsDownloading: { familyId: 'example-flash', status: status([family('example-flash', 'Example Flash 1.0', { offer, operation: downloading })]) },
 	DetailsPaused: { familyId: 'example-flash', status: status([family('example-flash', 'Example Flash 1.0', { offer, operation: { id: 'op1', kind: 'setup', state: 'paused', pausedReason: 'network', resumeOnStartup: true, phase: 'downloading', completedBytes: 23.8 * GB, totalBytes: 56.7 * GB } })]) },

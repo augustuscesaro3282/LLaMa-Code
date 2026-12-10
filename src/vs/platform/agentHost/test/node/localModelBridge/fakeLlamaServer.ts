@@ -19,7 +19,7 @@ class Listeners {
 }
 
 /** A fake `llama-server` child. */
-export class FakeLlamaProcess implements ILongLivedProcess {
+export class FakeLLaMaProcess implements ILongLivedProcess {
 	readonly exited: Promise<ILongLivedProcessExit>;
 	readonly kills: string[] = [];
 	hasExited = false;
@@ -87,20 +87,20 @@ export class FakeLlamaProcess implements ILongLivedProcess {
 }
 
 /** Records spawns; `behavior` runs after the supervisor attached its listeners. */
-export class FakeLlamaSpawner implements ILongLivedProcessSpawner {
-	readonly processes: FakeLlamaProcess[] = [];
+export class FakeLLaMaSpawner implements ILongLivedProcessSpawner {
+	readonly processes: FakeLLaMaProcess[] = [];
 	nextPid = 4000;
 	/** How long each spawn takes on the clock (the process starts at its end). */
 	spawnMs = 0;
 	/** Spawned processes act like a build without the environment form of `--api-key`. */
 	ignoresApiKeyEnv = false;
-	behavior: (process: FakeLlamaProcess, index: number) => void = () => { };
+	behavior: (process: FakeLLaMaProcess, index: number) => void = () => { };
 
 	constructor(private readonly _clock: FakeClock) { }
 
 	spawn(file: string, args: readonly string[], options: ILongLivedProcessOptions): ILongLivedProcess {
 		this._clock.advance(this.spawnMs);
-		const process = new FakeLlamaProcess(this.nextPid++, file, args, options, this._clock.now());
+		const process = new FakeLLaMaProcess(this.nextPid++, file, args, options, this._clock.now());
 		process.ignoresApiKeyEnv = this.ignoresApiKeyEnv;
 		const index = this.processes.length;
 		this.processes.push(process);
@@ -108,7 +108,7 @@ export class FakeLlamaSpawner implements ILongLivedProcessSpawner {
 		return process;
 	}
 
-	get running(): FakeLlamaProcess | undefined {
+	get running(): FakeLLaMaProcess | undefined {
 		return this.processes.find(process => !process.hasExited);
 	}
 }
@@ -119,7 +119,7 @@ export class FakeProcessControl implements IProcessControl {
 	/** Processes not spawned by the fake spawner (orphans, reused pids). */
 	readonly others = new Map<number, IProcessInfo>();
 
-	constructor(private readonly _spawner: FakeLlamaSpawner) { }
+	constructor(private readonly _spawner: FakeLLaMaSpawner) { }
 
 	async inspect(pid: number): Promise<IProcessInfo | undefined> {
 		const process = this._spawner.processes.find(candidate => candidate.pid === pid && !candidate.hasExited);
@@ -151,22 +151,22 @@ export class FakeProcessControl implements IProcessControl {
 }
 
 /** How the fake server answers. */
-export interface IFakeLlamaServerOptions {
+export interface IFakeLLaMaServerOptions {
 	nCtx: number;
 	totalSlots: number;
 	decodeTps: number;
 	/** Advanced on the fake clock before the warm-up's first token. */
 	ttftMs: number;
 	/** `/health` answers 503 while true (per process when a function). */
-	loading: boolean | ((process: FakeLlamaProcess) => boolean);
+	loading: boolean | ((process: FakeLLaMaProcess) => boolean);
 	/** Runs when a chat completion (the warm-up) arrives; the process may exit here. */
-	onChatCompletion?: (process: FakeLlamaProcess) => void;
+	onChatCompletion?: (process: FakeLLaMaProcess) => void;
 	/** A `/props` request without the key fails like a dropped connection when this returns true. */
-	failAnonymousProps?: (process: FakeLlamaProcess) => boolean;
+	failAnonymousProps?: (process: FakeLLaMaProcess) => boolean;
 }
 
 /** A loopback fetch that emulates `llama-server` for the fake processes (`/health`, `/props`, chat completions). */
-export function createFakeLlamaFetch(spawner: FakeLlamaSpawner, clock: FakeClock, options: IFakeLlamaServerOptions, requests: string[] = []): (input: string | Request, init?: RequestInit) => Promise<Response> {
+export function createFakeLLaMaFetch(spawner: FakeLLaMaSpawner, clock: FakeClock, options: IFakeLLaMaServerOptions, requests: string[] = []): (input: string | Request, init?: RequestInit) => Promise<Response> {
 	return async (input, init) => {
 		const url = new URL(typeof input === 'string' ? input : input.url);
 		const process = spawner.processes.find(candidate => !candidate.hasExited && candidate.port === Number(url.port));

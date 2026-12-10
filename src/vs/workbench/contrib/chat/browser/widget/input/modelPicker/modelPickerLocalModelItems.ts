@@ -58,7 +58,7 @@ export type LocalModelPickerAction =
 	| 'stopNow'
 	| 'stopPrevious'
 	| 'openSettings'
-	| 'getLlamaCpp'
+	| 'getLLaMaCpp'
 	| 'toggleAuto'
 	| 'setContextSize';
 
@@ -883,7 +883,7 @@ export class ModelPickerLocalModels extends Disposable {
 			case 'retry':
 			case 'stopPrevious':
 			case 'openSettings':
-			case 'getLlamaCpp':
+			case 'getLLaMaCpp':
 				void runLocalModelErrorAction(request.action, operationId, { connection, localModelService: service, commandService: this._commandService, openerService: this._openerService });
 				break;
 			case 'toggleAuto': void service.setUseInAuto(request.value === true); break;

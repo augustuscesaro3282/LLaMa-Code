@@ -141,11 +141,11 @@ export function getLocalModelTarget(platform: string, arch: string): LocalModelT
 }
 
 /** Whether on-device models are supported here: Linux needs glibc unless a `llama-server` path is set (no musl package build exists). */
-export function isSupportedTarget(platform: string, arch: string, libc: LibcFamily | undefined, hasLlamaServerPath: boolean): boolean {
+export function isSupportedTarget(platform: string, arch: string, libc: LibcFamily | undefined, hasLLaMaServerPath: boolean): boolean {
 	if (!getLocalModelTarget(platform, arch)) {
 		return false;
 	}
-	return platform !== 'linux' || libc !== 'musl' || hasLlamaServerPath;
+	return platform !== 'linux' || libc !== 'musl' || hasLLaMaServerPath;
 }
 
 export interface ILocalModelProviderSelectionInput {
@@ -174,7 +174,7 @@ export function selectLocalModelProvider(input: ILocalModelProviderSelectionInpu
 /** Reads the forwarded local-model settings from the host's root config. */
 export function readLocalModelRootConfig(configurationService: Pick<IAgentConfigurationService, 'getRootValue'>): ILocalModelLiveConfig {
 	const read = <K extends CopilotCliConfigKey>(key: K) => configurationService.getRootValue(copilotCliConfigSchema, key);
-	const llamaServerPath = read(CopilotCliConfigKey.LocalModelLlamaServerPath);
+	const llamaServerPath = read(CopilotCliConfigKey.LocalModelLLaMaServerPath);
 	return {
 		enabled: read(CopilotCliConfigKey.LocalModelEnabled) === true,
 		useInAuto: read(CopilotCliConfigKey.LocalModelUseInAuto) === true,

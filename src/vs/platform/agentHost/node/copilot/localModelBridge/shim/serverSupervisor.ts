@@ -17,7 +17,7 @@ import { isAutoAdvertisedAsFusion } from '../../../../common/autoModeTiers.js';
 import type { ILocalModelErrorV1, LocalModelLoadRetryReason, LocalModelServerState, LocalModelServingProfile } from '../../../../common/localModel.js';
 import { errorCodeForLog } from '../../../../common/logRedaction.js';
 import { FIRST_OUTPUT_TIMEOUT_MS, IDLE_UNLOAD_MS, LLAMA_API_KEY_ENV, LOAD_TIMEOUT_MS, MAX_AUTO_TTFT_MS, MIN_AUTO_DECODE_TPS, RESTART_BACKOFF_MS, SERVER_API_KEY_BYTES, SERVER_HEALTH_POLL_MS, SERVER_PORT_BIND_RETRIES, SIGKILL_GRACE_MS, STDERR_TAIL_BYTES, SYSTEM_DRAIN_TIMEOUT_MS, WARMUP_GENERATED_TOKENS } from './constants.js';
-import { createLlamaRuntimeError, createRuntimeUnsupportedModelError, LLAMA_CPP_DIRECTIONS_ACTIONS } from './llamaCppRuntime.js';
+import { createLLaMaRuntimeError, createRuntimeUnsupportedModelError, LLAMA_CPP_DIRECTIONS_ACTIONS } from './llamaCppRuntime.js';
 import { acquireProcessLock, clearStaleProcessLock, type IProcessLock, type IProcessLockOptions } from './processLock.js';
 import { PROCESS_START_TIME_TOLERANCE_MS, type ILongLivedProcess, type ILongLivedProcessSpawner, type IProcessControl, type IProcessIdentity } from './processRunner.js';
 import { LocalModelServingError, type ILocalModelClock, type ILocalModelLoopbackEndpoint, type ILocalModelServerProps, type IServingHold, type IServingIdentity, type IServingLease } from './servingAccess.js';
@@ -73,8 +73,8 @@ export interface IServerLaunchPlan {
 	readonly signal?: AbortSignal;
 }
 
-/** Inputs of {@link buildLlamaServerArgs}. */
-export interface ILlamaServerArgsInput {
+/** Inputs of {@link buildLLaMaServerArgs}. */
+export interface ILLaMaServerArgsInput {
 	readonly modelPath: string;
 	readonly alias: string;
 	readonly device: string;
@@ -94,7 +94,7 @@ export interface ILlamaServerArgsInput {
  * The `llama-server` command line: loopback only, an ephemeral port, the model pinned to the selected device,
  * then the preset arguments with profile overrides. The per-spawn API key is on it only as a fallback. Pure.
  */
-export function buildLlamaServerArgs(input: ILlamaServerArgsInput): string[] {
+export function buildLLaMaServerArgs(input: ILLaMaServerArgsInput): string[] {
 	return [
 		'--host', '127.0.0.1',
 		'--port', String(input.port),
@@ -890,7 +890,7 @@ export class ServerSupervisor extends Disposable {
 			const port = await this._allocatePort();
 			const apiKey = this._randomHex(SERVER_API_KEY_BYTES);
 			const keyOnCommandLine = this._apiKeyOnCommandLine.has(plan.binaryPath);
-			const args = buildLlamaServerArgs({
+			const args = buildLLaMaServerArgs({
 				modelPath: plan.modelPath,
 				alias: plan.alias,
 				device,
@@ -936,7 +936,7 @@ export class ServerSupervisor extends Disposable {
 				const result = await child.exited;
 				listeners.forEach(listener => listener.dispose());
 				if (result.spawnErrorCode === 'EPERM' || result.spawnErrorCode === 'EACCES') {
-					const error = createLlamaRuntimeError({ code: 'runtimeBlocked' }, {});
+					const error = createLLaMaRuntimeError({ code: 'runtimeBlocked' }, {});
 					throw new LocalModelServingError('runtimeBlocked', error.message);
 				}
 				throw new LocalModelServingError('startFailed', startFailedMessage(plan.displayName));

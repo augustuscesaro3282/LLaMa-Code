@@ -27,7 +27,7 @@ export function getLocalModelSafetyDisclosure(): string {
 }
 
 /** Absolute path to the user's `llama-server`, the only one VS Code runs. Explicit: probe failures are shown, never bypassed. */
-export const LocalModelLlamaServerPathSettingId = 'chat.copilot.localModel.llamaServerPath';
+export const LocalModelLLaMaServerPathSettingId = 'chat.copilot.localModel.llamaServerPath';
 
 /**
  * Root config key the client writes an {@link ILocalModelRequest} to. The host claims the request's nonce and clears the
@@ -92,8 +92,8 @@ export type LocalModelPausedReason = typeof localModelPausedReasons[number];
 export const localModelOperationPhases = ['resolving', 'checkingDevice', 'downloading', 'verifying', 'placing', 'draining', 'loading'] as const;
 export type LocalModelOperationPhase = typeof localModelOperationPhases[number];
 
-/** `getLlamaCpp` opens the page on getting a llama.cpp build; `openSettings` opens `chat.copilot.localModel.llamaServerPath`. */
-export const localModelErrorActions = ['retry', 'stopPrevious', 'openSettings', 'getLlamaCpp'] as const;
+/** `getLLaMaCpp` opens the page on getting a llama.cpp build; `openSettings` opens `chat.copilot.localModel.llamaServerPath`. */
+export const localModelErrorActions = ['retry', 'stopPrevious', 'openSettings', 'getLLaMaCpp'] as const;
 export type LocalModelErrorAction = typeof localModelErrorActions[number];
 
 /** A user-facing failure; `message` is localized by the host. `code` stays an open string so a newer host's codes reach older clients, which show `message`. */

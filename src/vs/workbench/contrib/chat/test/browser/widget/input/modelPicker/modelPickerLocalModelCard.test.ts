@@ -136,8 +136,8 @@ suite('LocalModelCard', () => {
 	});
 
 	test('an installed model that can\'t load without a usable llama.cpp gives directions: Get llama.cpp, Open Settings and Retry', () => {
-		const message = 'Example Flash 1.0 needs llama.cpp to run. Install a llama.cpp build that supports it, then set Chat \u203a Copilot \u203a Local Model: Llama Server Path (chat.copilot.localModel.llamaServerPath) to its llama-server and select Retry.';
-		const status = createStatus(createFamily({ install }), { active: active({ server: 'error', error: { code: 'runtimeNotFound', message, actions: ['getLlamaCpp', 'openSettings', 'retry'] } }) });
+		const message = 'Example Flash 1.0 needs llama.cpp to run. Install a llama.cpp build that supports it, then set Chat \u203a Copilot \u203a Local Model: LLaMa Server Path (chat.copilot.localModel.llamaServerPath) to its llama-server and select Retry.';
+		const status = createStatus(createFamily({ install }), { active: active({ server: 'error', error: { code: 'runtimeNotFound', message, actions: ['getLLaMaCpp', 'openSettings', 'retry'] } }) });
 		const result = createCard(status);
 		const page = result.read();
 		result.button('Get llama.cpp').click();
@@ -149,7 +149,7 @@ suite('LocalModelCard', () => {
 			// Get llama.cpp leads: the other fixes need a build first.
 			buttons: ['[Get llama.cpp]', 'Open Settings', 'Retry'],
 			requests: [
-				{ action: 'getLlamaCpp', familyId: FAMILY_ID, readiness: 'error' },
+				{ action: 'getLLaMaCpp', familyId: FAMILY_ID, readiness: 'error' },
 				{ action: 'openSettings', familyId: FAMILY_ID, readiness: 'error' },
 				{ action: 'retry', familyId: FAMILY_ID, readiness: 'error', operationId: undefined },
 			],

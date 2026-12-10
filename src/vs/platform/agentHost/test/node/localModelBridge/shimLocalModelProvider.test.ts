@@ -24,15 +24,15 @@ import { OPTIONAL_SPEC_FLAGS, REQUIRED_DRAFT_LLAMA_SERVER_FLAGS, REQUIRED_LLAMA_
 import { LocalModelDownloadError, type ILocalModelDownloadRequest, type ILocalModelDownloadResult } from '../../../node/copilot/localModelBridge/shim/downloader.js';
 import type { IGpuAdapter, IGpuMemoryProbeOutcome } from '../../../node/copilot/localModelBridge/shim/gpuMemoryProbe.js';
 import { buildSyntheticGguf, readGgufArchitectureFromFile, type GgufArchitectureRead, type IGgufModelMetadata } from '../../../node/copilot/localModelBridge/shim/gguf.js';
-import { getLlamaServerKey, type ILlamaRuntimeResolution, type LlamaArchitectureSupport } from '../../../node/copilot/localModelBridge/shim/llamaCppRuntime.js';
-import { parseLlamaPreset } from '../../../node/copilot/localModelBridge/shim/llamaPreset.js';
+import { getLLaMaServerKey, type ILLaMaRuntimeResolution, type LLaMaArchitectureSupport } from '../../../node/copilot/localModelBridge/shim/llamaCppRuntime.js';
+import { parseLLaMaPreset } from '../../../node/copilot/localModelBridge/shim/llamaPreset.js';
 import { computeContentId, deriveCapiId, isAutoCapable, LocalModelCatalogError, mergeCatalogFamilies, sourceKey, type ICatalogInstallFact, type ICatalogSnapshot, type ILocalModelProfile, type IMergedCatalogFamily, type IResolvedModelVersion } from '../../../node/copilot/localModelBridge/shim/modelCatalog.js';
 import type { IProcessRunner } from '../../../node/copilot/localModelBridge/shim/processRunner.js';
 import { ServerSupervisor } from '../../../node/copilot/localModelBridge/shim/serverSupervisor.js';
-import type { ILlamaDevice } from '../../../node/copilot/localModelBridge/shim/servingProfile.js';
+import type { ILLaMaDevice } from '../../../node/copilot/localModelBridge/shim/servingProfile.js';
 import { createNodeShimLocalModelProviderHost, ShimLocalModelProvider, type IShimCatalog, type IShimLocalModelProviderHost, type IShimRuntime } from '../../../node/copilot/localModelBridge/shim/shimLocalModelProvider.js';
 import { buildManifest, LocalModelStore } from '../../../node/copilot/localModelBridge/shim/store.js';
-import { createFakeLlamaFetch, FakeLlamaSpawner, FakeProcessControl, type IFakeLlamaServerOptions } from './fakeLlamaServer.js';
+import { createFakeLLaMaFetch, FakeLLaMaSpawner, FakeProcessControl, type IFakeLLaMaServerOptions } from './fakeLLaMaServer.js';
 import { FakeClock } from './fakeServingAccess.js';
 
 const MIB = 1024 * 1024;
@@ -40,7 +40,7 @@ const GIB = 1024 * MIB;
 const LLAMA_SERVER = 'C:\\Users\\u\\AppData\\Local\\Microsoft\\WinGet\\Packages\\ggml.llamacpp_Microsoft.Winget.Source_8wekyb3d8bbwe\\llama-server.exe';
 const N1X_NAME = 'NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)';
 const N1X_ADAPTER: IGpuAdapter = { id: '10de:2e12', description: N1X_NAME, vendorId: 0x10DE, driverVersion: '32.0', capacityBytes: 8_508_145_664 + 101_788_932_505, unifiedMemory: true };
-const N1X_VULKAN: ILlamaDevice = { name: 'Vulkan0', description: N1X_NAME, totalBytes: 68784 * MIB, freeBytes: 68784 * MIB, backend: 'vulkan' };
+const N1X_VULKAN: ILLaMaDevice = { name: 'Vulkan0', description: N1X_NAME, totalBytes: 68784 * MIB, freeBytes: 68784 * MIB, backend: 'vulkan' };
 const SYSTEM_MEMORY = Math.round(118.5 * GIB);
 const DEFAULT_METADATA: IGgufModelMetadata = { architecture: 'qwen2', blockCount: 24, embeddingLength: 896, headCount: 14, headCountKv: 2, keyLength: 64, valueLength: 64, contextLength: 32768 };
 
@@ -83,7 +83,7 @@ function createModel(assetName: string, displayName: string, overrides: Partial<
 		...overrides,
 	};
 	const specs = Object.entries(files).map(([relativePath, content]) => ({ relativePath, url: `https://models.blob.core.windows.net/c/${relativePath}?sig=secret`, sizeBytes: Buffer.byteLength(content), sha256: sha256(content), etag: `"${relativePath}"` }));
-	const parsed = parseLlamaPreset(files['llama-default.ini'], assetName);
+	const parsed = parseLLaMaPreset(files['llama-default.ini'], assetName);
 	assert.ok(parsed.ok);
 	return {
 		profile,
@@ -94,7 +94,7 @@ function createModel(assetName: string, displayName: string, overrides: Partial<
 
 const MAI = createModel('MAI-Code-1.1-Flash', 'Example Flash 1.0');
 /** A second model, outside the Auto allowlist. */
-const EXAMPLE = createModel('example-coder', 'Example Coder', { minLlamaCppBuild: 11000 });
+const EXAMPLE = createModel('example-coder', 'Example Coder', { minLLaMaCppBuild: 11000 });
 
 class FakeCatalog implements IShimCatalog {
 	private readonly _onDidChange = new Emitter<void>();
@@ -113,8 +113,8 @@ class FakeCatalog implements IShimCatalog {
 	isStale(): boolean {
 		return false;
 	}
-	merge(installs: readonly ICatalogInstallFact[], resolvedLlamaCppBuild: number | undefined): IMergedCatalogFamily[] {
-		return mergeCatalogFamilies({ profiles: this.snapshot.publicProfiles, installs, contentIds: this.contentIds, resolvedLlamaCppBuild });
+	merge(installs: readonly ICatalogInstallFact[], resolvedLLaMaCppBuild: number | undefined): IMergedCatalogFamily[] {
+		return mergeCatalogFamilies({ profiles: this.snapshot.publicProfiles, installs, contentIds: this.contentIds, resolvedLLaMaCppBuild });
 	}
 	async refresh(): Promise<ICatalogSnapshot> {
 		this.refreshes++;
@@ -215,9 +215,9 @@ class FakeRuntime implements IShimRuntime {
 	/** The setting's llama-server lacks required features (`runtimeTooOld`). */
 	tooOld = false;
 	binary = LLAMA_SERVER;
-	/** Modification time of the binary: another one is another build ({@link getLlamaServerKey}). */
+	/** Modification time of the binary: another one is another build ({@link getLLaMaServerKey}). */
 	mtimeMs = 1;
-	devices: ILlamaDevice[] = [N1X_VULKAN];
+	devices: ILLaMaDevice[] = [N1X_VULKAN];
 	/** `--spec-type` values of the build (`draft-dflash` enables DFlash). */
 	specTypes: string[] = [];
 	readonly topologyKeys: (string | undefined)[] = [];
@@ -226,13 +226,13 @@ class FakeRuntime implements IShimRuntime {
 	/** Completed once a `listDevices` call waits at {@link listDevicesGate}. */
 	readonly listDevicesHeld = new DeferredPromise<void>();
 
-	async resolve(options: { readonly topologyKey?: string }): Promise<ILlamaRuntimeResolution> {
+	async resolve(options: { readonly topologyKey?: string }): Promise<ILLaMaRuntimeResolution> {
 		this.topologyKeys.push(options.topologyKey);
 		if (!this.present) {
 			return { runtime: {} };
 		}
 		if (this.tooOld) {
-			return { runtime: {}, error: { code: 'runtimeTooOld', message: 'The llama-server is too old.', actions: ['getLlamaCpp', 'openSettings', 'retry'] } };
+			return { runtime: {}, error: { code: 'runtimeTooOld', message: 'The llama-server is too old.', actions: ['getLLaMaCpp', 'openSettings', 'retry'] } };
 		}
 		return {
 			runtime: { version: '0.6.0-dev (b11459)', backend: 'vulkan' },
@@ -246,7 +246,7 @@ class FakeRuntime implements IShimRuntime {
 		};
 	}
 	/** Only the current {@link binary} runs: another one (the old target of a retargeted link) is gone. */
-	async listDevices(realPath: string): Promise<ILlamaDevice[] | undefined> {
+	async listDevices(realPath: string): Promise<ILLaMaDevice[] | undefined> {
 		if (realPath !== this.binary) {
 			return undefined;
 		}
@@ -259,9 +259,9 @@ class FakeRuntime implements IShimRuntime {
 		return this.devices.map(device => ({ ...device }));
 	}
 	/** What the architecture probe answers per architecture (default `supported`). */
-	readonly architectureSupport = new Map<string, LlamaArchitectureSupport>();
+	readonly architectureSupport = new Map<string, LLaMaArchitectureSupport>();
 	readonly architectureProbes: string[] = [];
-	async checkArchitectureSupport(_file: unknown, architecture: string): Promise<LlamaArchitectureSupport> {
+	async checkArchitectureSupport(_file: unknown, architecture: string): Promise<LLaMaArchitectureSupport> {
 		this.architectureProbes.push(architecture);
 		return this.architectureSupport.get(architecture) ?? 'supported';
 	}
@@ -413,7 +413,7 @@ suite('localModel shim provider (§5.11, §5.12, §5.8.1)', () => {
 		readonly runtime?: FakeRuntime;
 		readonly gpu?: FakeGpuProbe;
 		readonly downloader?: FakeDownloader;
-		readonly server?: Partial<IFakeLlamaServerOptions>;
+		readonly server?: Partial<IFakeLLaMaServerOptions>;
 		/** CAPI behind the proxy-aware fetch (default: no network). */
 		readonly proxyFetch?: IAgentHostProxyResolver['fetch'];
 		/** GGUF header facts per file (default: {@link DEFAULT_METADATA}). */
@@ -430,9 +430,9 @@ suite('localModel shim provider (§5.11, §5.12, §5.8.1)', () => {
 		const runtime = options.runtime ?? new FakeRuntime();
 		const gpu = options.gpu ?? new FakeGpuProbe();
 		const downloader = options.downloader ?? new FakeDownloader();
-		const spawner = new FakeLlamaSpawner(clock);
+		const spawner = new FakeLLaMaSpawner(clock);
 		const control = new FakeProcessControl(spawner);
-		const server: IFakeLlamaServerOptions = { nCtx: 32768, totalSlots: 1, decodeTps: 40, ttftMs: 150, loading: false, ...options.server };
+		const server: IFakeLLaMaServerOptions = { nCtx: 32768, totalSlots: 1, decodeTps: 40, ttftMs: 150, loading: false, ...options.server };
 		const telemetry = new RecordingTelemetry();
 		const storage = {
 			get: <T>(key: string) => persistent.storage.get(key) as T | undefined,
@@ -440,7 +440,7 @@ suite('localModel shim provider (§5.11, §5.12, §5.8.1)', () => {
 		};
 		const prefix = `p${++harnessCount}`;
 		let ids = 0;
-		const fetch = createFakeLlamaFetch(spawner, clock, server);
+		const fetch = createFakeLLaMaFetch(spawner, clock, server);
 		const supervisors: RecordingSupervisor[] = [];
 		/** Every local file whose GGUF architecture the provider read. */
 		const architectureReadPaths: string[] = [];
@@ -595,7 +595,7 @@ suite('localModel shim provider (§5.11, §5.12, §5.8.1)', () => {
 	}
 
 	test('projects offerable families with the Stage B fit, entry and usage; a model that does not fit stays hidden', async () => {
-		const huge = createModel('huge-model', 'Huge Model', { recommendedVramBytes: 200 * GIB, minLlamaCppBuild: 11000 });
+		const huge = createModel('huge-model', 'Huge Model', { recommendedVramBytes: 200 * GIB, minLLaMaCppBuild: 11000 });
 		const harness = createHarness({ models: [MAI, EXAMPLE, huge] });
 		await start(harness);
 		const status = harness.provider.status.get();
@@ -775,7 +775,7 @@ suite('localModel shim provider (§5.11, §5.12, §5.8.1)', () => {
 		const persistent = createPersistent();
 		await interruptDownload(persistent);
 
-		const example2 = createModel('example-coder', 'Example Coder', { version: '2', minLlamaCppBuild: 11000 });
+		const example2 = createModel('example-coder', 'Example Coder', { version: '2', minLLaMaCppBuild: 11000 });
 		extraModels.push(example2);
 		const second = createHarness({ persistent, models: [MAI, example2] });
 		await start(second);
@@ -873,10 +873,10 @@ suite('localModel shim provider (§5.11, §5.12, §5.8.1)', () => {
 	});
 
 	test('a DFlash build that crashes on the first completion serves without speculative decoding, persisted per llama-server build and content: later starts skip DFlash; another build tries it again', async () => {
-		const dflash = createModel('dflash-coder', 'DFlash Coder', { minLlamaCppBuild: 11000 }, undefined, { dflash: true });
+		const dflash = createModel('dflash-coder', 'DFlash Coder', { minLLaMaCppBuild: 11000 }, undefined, { dflash: true });
 		extraModels.push(dflash);
 		const familyId = dflash.profile.familyId;
-		const crashWithDflash: Partial<IFakeLlamaServerOptions> = {
+		const crashWithDflash: Partial<IFakeLLaMaServerOptions> = {
 			onChatCompletion: process => {
 				if (process.arg('--device-draft')) {
 					process.writeStderr('C:\\src\\t\\mai-coder-llamacpp\\src\\llama-graph.cpp:1379: GGML_ASSERT(t_layer_inp[il] != nullptr && "layer input tensor is null") failed\n');
@@ -926,7 +926,7 @@ suite('localModel shim provider (§5.11, §5.12, §5.8.1)', () => {
 				drafts: ['Vulkan0', null], dflashSupported: false, downgrades: ['specUnsupported'],
 				loads: ['loading/-/false', 'warmingUp/-/false', 'loading/withoutSpeculativeDecoding/false', 'warmingUp/withoutSpeculativeDecoding/false'],
 			},
-			persisted: [`${getLlamaServerKey({ realPath: LLAMA_SERVER, size: 1, mtimeMs: 1, libraries: '' })}:${dflash.resolved.contentId}`],
+			persisted: [`${getLLaMaServerKey({ realPath: LLAMA_SERVER, size: 1, mtimeMs: 1, libraries: '' })}:${dflash.resolved.contentId}`],
 			// Skipping DFlash because of the recorded crash is a normal load, with the duration of the last load without it.
 			restarted: { drafts: [null], dflashSupported: false, downgrades: [], loads: ['loading/-/true', 'warmingUp/-/true'] },
 			// No load with DFlash ever completed; the retry without it expects the duration of the loads without it.
@@ -977,7 +977,7 @@ suite('localModel shim provider (§5.11, §5.12, §5.8.1)', () => {
 	});
 
 	test('context size: 64K/128K/256K up to the trained context, 128K by default; a change on the loaded model reloads it once running responses finish, and is remembered', async () => {
-		const big = createModel('Big-Model', 'Big Model', { maxContextWindowTokens: 262_144, maxPromptTokens: 200_000, maxOutputTokens: 32_768, minLlamaCppBuild: 11000 }, undefined, { ctxSize: 262_144 });
+		const big = createModel('Big-Model', 'Big Model', { maxContextWindowTokens: 262_144, maxPromptTokens: 200_000, maxOutputTokens: 32_768, minLLaMaCppBuild: 11000 }, undefined, { ctxSize: 262_144 });
 		const bigId = big.profile.familyId;
 		// One full-attention layer and three sliding-window layers; a harmony chat template.
 		const metadata: IGgufModelMetadata = {
@@ -1059,8 +1059,8 @@ suite('localModel shim provider (§5.11, §5.12, §5.8.1)', () => {
 	});
 
 	test('a model with recurrent layers keeps context checkpoints its preset turns off, so later turns reuse the cache, as many as free system memory holds; other models keep the preset\'s value', async () => {
-		const hybrid = createModel('Hybrid-Model', 'Hybrid Model', { minLlamaCppBuild: 11000 }, undefined, { ctxCheckpoints: 0 });
-		const plain = createModel('Plain-Model', 'Plain Model', { minLlamaCppBuild: 11000 }, undefined, { ctxCheckpoints: 0 });
+		const hybrid = createModel('Hybrid-Model', 'Hybrid Model', { minLLaMaCppBuild: 11000 }, undefined, { ctxCheckpoints: 0 });
+		const plain = createModel('Plain-Model', 'Plain Model', { minLLaMaCppBuild: 11000 }, undefined, { ctxCheckpoints: 0 });
 		const hybridMetadata: IGgufModelMetadata = { ...DEFAULT_METADATA, fullAttentionInterval: 4, ssm: { convKernel: 4, stateSize: 128, groupCount: 16, innerSize: 4096 } };
 		extraModels.push(hybrid, plain);
 		let freeSystemMemory = 64 * GIB;
@@ -1083,7 +1083,7 @@ suite('localModel shim provider (§5.11, §5.12, §5.8.1)', () => {
 	});
 
 	test('Stop Now ends the drain of a context size reload; the model then loads at the new size', async () => {
-		const big = createModel('Big-Model', 'Big Model', { maxContextWindowTokens: 262_144, maxPromptTokens: 200_000, maxOutputTokens: 32_768, minLlamaCppBuild: 11000 }, undefined, { ctxSize: 262_144 });
+		const big = createModel('Big-Model', 'Big Model', { maxContextWindowTokens: 262_144, maxPromptTokens: 200_000, maxOutputTokens: 32_768, minLLaMaCppBuild: 11000 }, undefined, { ctxSize: 262_144 });
 		const bigId = big.profile.familyId;
 		const harness = createHarness({ models: [big], metadata: () => ({ ...DEFAULT_METADATA, contextLength: 262_144 }), server: { nCtx: 131_072 } });
 		extraModels.push(big);
@@ -1103,7 +1103,7 @@ suite('localModel shim provider (§5.11, §5.12, §5.8.1)', () => {
 	});
 
 	test('a context size chosen while an update loads the previous size reloads once the update settles, exactly once', async () => {
-		const limits = { maxContextWindowTokens: 262_144, maxPromptTokens: 200_000, maxOutputTokens: 32_768, minLlamaCppBuild: 11000 };
+		const limits = { maxContextWindowTokens: 262_144, maxPromptTokens: 200_000, maxOutputTokens: 32_768, minLLaMaCppBuild: 11000 };
 		const big = createModel('Big-Model', 'Big Model', limits, undefined, { ctxSize: 262_144 });
 		const big2 = createModel('Big-Model', 'Big Model', { ...limits, version: '2' }, undefined, { ctxSize: 262_144 });
 		const bigId = big.profile.familyId;
@@ -1141,7 +1141,7 @@ suite('localModel shim provider (§5.11, §5.12, §5.8.1)', () => {
 	});
 
 	test('a context size chosen for a model that is not loaded applies at its next load', async () => {
-		const big = createModel('Big-Model', 'Big Model', { maxContextWindowTokens: 262_144, maxPromptTokens: 200_000, maxOutputTokens: 32_768, minLlamaCppBuild: 11000 }, undefined, { ctxSize: 262_144 });
+		const big = createModel('Big-Model', 'Big Model', { maxContextWindowTokens: 262_144, maxPromptTokens: 200_000, maxOutputTokens: 32_768, minLLaMaCppBuild: 11000 }, undefined, { ctxSize: 262_144 });
 		const bigId = big.profile.familyId;
 		const metadata: IGgufModelMetadata = { ...DEFAULT_METADATA, contextLength: 262_144 };
 		const harness = createHarness({ models: [big], metadata: () => metadata, server: { nCtx: 262_144 } });
@@ -1259,7 +1259,7 @@ suite('localModel shim provider (§5.11, §5.12, §5.8.1)', () => {
 
 	test('the memory warning depends only on the device\'s total GPU memory and the estimate at the selected context: never on the catalog or a model of ours being loaded', async () => {
 		const persistent = createPersistent();
-		const other = createModel('other-model', 'Other Model', { minLlamaCppBuild: 11000 });
+		const other = createModel('other-model', 'Other Model', { minLLaMaCppBuild: 11000 });
 		// Installed, but the registry doesn't offer them now.
 		await writeOwnedInstall(persistent, EXAMPLE);
 		await writeOwnedInstall(persistent, other);
@@ -1428,7 +1428,7 @@ suite('localModel shim provider (§5.11, §5.12, §5.8.1)', () => {
 			await whenStatus(harness, () => activeReady(harness, MAI_ID) && !family(harness, MAI_ID)?.operation);
 			return { offered: { offer: !!offered?.offer, entry: offered?.entry && { modelFilesPresent: offered.entry.modelFilesPresent } }, downloaded, error: operation.error, failed, recovered: recovery(harness, MAI_ID), spawns: harness.spawner.processes.length };
 		};
-		const directions = ['getLlamaCpp', 'openSettings', 'retry'];
+		const directions = ['getLLaMaCpp', 'openSettings', 'retry'];
 		const expected = (error: { readonly code: string; readonly message: string }) => ({
 			offered: { offer: true, entry: { modelFilesPresent: false } },
 			downloaded: { active: undefined, runtime: {}, downloads: 1, probes: [], spawns: 0 },
@@ -1437,7 +1437,7 @@ suite('localModel shim provider (§5.11, §5.12, §5.8.1)', () => {
 			recovered: { active: MAI_ID, server: 'ready', operation: undefined, readiness: 'ready' },
 			spawns: 1,
 		});
-		const notFound = { code: 'runtimeNotFound', message: 'Example Flash 1.0 needs llama.cpp to run. Install a llama.cpp build that supports it, then set Chat \u203a Copilot \u203a Local Model: Llama Server Path (chat.copilot.localModel.llamaServerPath) to its llama-server and select Retry.' };
+		const notFound = { code: 'runtimeNotFound', message: 'Example Flash 1.0 needs llama.cpp to run. Install a llama.cpp build that supports it, then set Chat \u203a Copilot \u203a Local Model: LLaMa Server Path (chat.copilot.localModel.llamaServerPath) to its llama-server and select Retry.' };
 		assert.deepStrictEqual({
 			notFoundRetry: await run('notFound', 'retry'),
 			notFoundSelectAgain: await run('notFound', 'selectAgain'),
@@ -1475,7 +1475,7 @@ suite('localModel shim provider (§5.11, §5.12, §5.8.1)', () => {
 		await whenStatus(harness, () => activeReady(harness, MAI_ID));
 		assert.deepStrictEqual({ spawned: harness.spawner.processes.map(child => child.file), dangling: dangling && [dangling.code, dangling.actions], resolves: runtime.topologyKeys.length - resolvesBefore }, {
 			spawned: [LLAMA_SERVER, 'C:\\llama\\b12000\\llama-server.exe', 'C:\\llama\\b12100\\llama-server.exe'],
-			dangling: ['runtimeNotFound', ['getLlamaCpp', 'openSettings', 'retry']],
+			dangling: ['runtimeNotFound', ['getLLaMaCpp', 'openSettings', 'retry']],
 			resolves: 3,
 		});
 	});
@@ -1574,7 +1574,7 @@ suite('localModel shim provider (§5.11, §5.12, §5.8.1)', () => {
 	});
 	test('serving compatibility: a supported architecture, an inconclusive probe or an unknown architecture continue to the download', async () => {
 		let homes = 0;
-		const run = async (read: GgufArchitectureRead, support?: LlamaArchitectureSupport) => {
+		const run = async (read: GgufArchitectureRead, support?: LLaMaArchitectureSupport) => {
 			const runtime = new FakeRuntime();
 			if (support) {
 				runtime.architectureSupport.set('qwen3', support);
@@ -1602,7 +1602,7 @@ suite('localModel shim provider (§5.11, §5.12, §5.8.1)', () => {
 	test('a resolved file name that would leave the version directory is never read or downloaded: the setup fails closed, not with a false runtimeUnsupportedModel', async () => {
 		// A planted GGUF outside managed storage whose header would make the probe say "unsupported".
 		const weights = Buffer.from(buildSyntheticGguf({ 'general.architecture': 'maion-coder' })).toString('latin1') + 'weights'.repeat(16);
-		const base = createModel('example-coder', 'Example Coder', { minLlamaCppBuild: 11000 }, weights);
+		const base = createModel('example-coder', 'Example Coder', { minLLaMaCppBuild: 11000 }, weights);
 		const traversal = '..\\..\\..\\outside.gguf';
 		const crafted: ITestModel = { ...base, resolved: { ...base.resolved, primaryFile: traversal, files: base.resolved.files.map(file => file.relativePath === 'model.gguf' ? { ...file, relativePath: traversal } : file) } };
 		const runtime = new FakeRuntime();
@@ -1652,8 +1652,8 @@ suite('localModel shim provider (§5.11, §5.12, §5.8.1)', () => {
 		const expected = (directions: string) => {
 			const error = {
 				code: 'runtimeUnsupportedModel',
-				message: `This llama.cpp build (0.6.0-dev (b11459)) can't run Example Flash 1.0. ${directions}, then set Chat \u203a Copilot \u203a Local Model: Llama Server Path (chat.copilot.localModel.llamaServerPath) to its llama-server and select Retry.`,
-				actions: ['getLlamaCpp', 'openSettings', 'retry'],
+				message: `This llama.cpp build (0.6.0-dev (b11459)) can't run Example Flash 1.0. ${directions}, then set Chat \u203a Copilot \u203a Local Model: LLaMa Server Path (chat.copilot.localModel.llamaServerPath) to its llama-server and select Retry.`,
+				actions: ['getLLaMaCpp', 'openSettings', 'retry'],
 			};
 			return { operation: error, active: { server: 'error', error }, spawns: 1, server: ['startFailed:runtimeUnsupportedModel'] };
 		};
@@ -1687,8 +1687,8 @@ suite('localModel shim provider (§5.11, §5.12, §5.8.1)', () => {
 				installed: !!family(second, EXAMPLE_ID)?.install,
 			};
 		};
-		const larger = createModel('example-coder', 'Example Coder', { minLlamaCppBuild: 11000, downloadBytes: EXAMPLE.profile.downloadBytes + 20 * GIB, peakDiskBytes: EXAMPLE.profile.peakDiskBytes + 20 * GIB });
-		const relicensed = createModel('example-coder', 'Example Coder', { minLlamaCppBuild: 11000, licenseName: 'Other License', licenseUrl: 'https://example.com/other-license' });
+		const larger = createModel('example-coder', 'Example Coder', { minLLaMaCppBuild: 11000, downloadBytes: EXAMPLE.profile.downloadBytes + 20 * GIB, peakDiskBytes: EXAMPLE.profile.peakDiskBytes + 20 * GIB });
+		const relicensed = createModel('example-coder', 'Example Coder', { minLLaMaCppBuild: 11000, licenseName: 'Other License', licenseUrl: 'https://example.com/other-license' });
 		const asksAgain = { sameContent: true, operation: { state: 'paused', pausedReason: 'consentChanged', resumeOnStartup: false }, downloads: 0, installed: false };
 		assert.deepStrictEqual({
 			largerOnResume: await scenario('larger-resume', larger, (provider, id) => provider.resume(id)),
@@ -1830,7 +1830,7 @@ suite('localModel shim provider (§5.11, §5.12, §5.8.1)', () => {
 	});
 
 	test('a turn that used the model keeps it through a context size reload until the turn ends; its next request is still served at the old size', async () => {
-		const big = createModel('Big-Model', 'Big Model', { maxContextWindowTokens: 262_144, maxPromptTokens: 200_000, maxOutputTokens: 32_768, minLlamaCppBuild: 11000 }, undefined, { ctxSize: 262_144 });
+		const big = createModel('Big-Model', 'Big Model', { maxContextWindowTokens: 262_144, maxPromptTokens: 200_000, maxOutputTokens: 32_768, minLLaMaCppBuild: 11000 }, undefined, { ctxSize: 262_144 });
 		const bigId = big.profile.familyId;
 		const metadata: IGgufModelMetadata = {
 			architecture: 'maion-coder', blockCount: 4, embeddingLength: 1024, headCount: 8, headCountKv: 2, keyLength: 128, valueLength: 128, contextLength: 262_145,

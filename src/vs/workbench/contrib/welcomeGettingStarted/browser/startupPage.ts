@@ -38,6 +38,18 @@ import { IChatEntitlementService } from '../../../services/chat/common/chatEntit
 import { IDefaultAccountService } from '../../../../platform/defaultAccount/common/defaultAccount.js';
 import { $, addDisposableListener } from '../../../../base/browser/dom.js';
 import { FileAccess } from '../../../../base/common/network.js';
+import { IAuthenticationService } from '../../../services/authentication/common/authentication.js';
+
+interface IKnownSignInAccount {
+	providerId: string;
+	providerName: string;
+	accountId: string;
+	fullName: string;
+	identifier: string;
+	avatar?: string;
+}
+
+const knownSignInAccountsStorageKey = 'llamaCode.knownSignInAccounts';
 
 export const restoreWalkthroughsConfigurationKey = 'workbench.welcomePage.restorableWalkthroughs';
 export type RestoreWalkthroughsConfigurationValue = { folder: string; category?: string; step?: string };
@@ -85,6 +97,8 @@ export class StartupPageEditorResolverContribution extends Disposable implements
 export class StartupPageRunnerContribution extends Disposable implements IWorkbenchContribution {
 
 	static readonly ID = 'workbench.contrib.startupPageRunner';
+	private skipSignedOutWelcome = false;
+	private knownAccountUpdateQueue: Promise<void> = Promise.resolve();
 	constructor(
 		@IConfigurationService private readonly configurationService: IConfigurationService,
 		@IEditorService private readonly editorService: IEditorService,
@@ -101,6 +115,7 @@ export class StartupPageRunnerContribution extends Disposable implements IWorkbe
 		@IOnboardingService private readonly onboardingService: IOnboardingService,
 		@IChatEntitlementService private readonly chatEntitlementService: IChatEntitlementService,
 		@IDefaultAccountService private readonly defaultAccountService: IDefaultAccountService,
+		@IAuthenticationService private readonly authenticationService: IAuthenticationService,
 	) {
 		super();
 
@@ -112,6 +127,13 @@ export class StartupPageRunnerContribution extends Disposable implements IWorkbe
 				e.editor.selectedStep = undefined;
 			}
 		}));
+		this._register(this.authenticationService.onDidChangeSessions(event => {
+			void this.rememberProviderAccounts(event.providerId).catch(onUnexpectedError);
+		}));
+		this._register(this.authenticationService.onDidRegisterAuthenticationProvider(provider => {
+			void this.rememberProviderAccounts(provider.id).catch(onUnexpectedError);
+		}));
+		void this.refreshKnownSignInAccounts().catch(onUnexpectedError);
 	}
 
 	private async run() {
@@ -139,13 +161,16 @@ export class StartupPageRunnerContribution extends Disposable implements IWorkbe
 			return;
 		}
 
-		if (this.contextService.getWorkbenchState() === WorkbenchState.EMPTY && !(await this.defaultAccountService.getDefaultAccount())) {
-			this.showSignedOutWelcome();
-			return;
+		if (this.contextService.getWorkbenchState() === WorkbenchState.EMPTY && !this.skipSignedOutWelcome) {
+			const defaultAccount = await this.defaultAccountService.getDefaultAccount();
+			if (!defaultAccount && !(await this.hasActiveAuthenticationSession())) {
+				this.showSignedOutWelcome();
+				return;
+			}
 		}
 
 		const enabled = isStartupPageEnabled(this.configurationService, this.contextService, this.environmentService);
-		if (enabled && this.lifecycleService.startupKind !== StartupKind.ReloadedWindow) {
+		if (enabled && !this.skipSignedOutWelcome && this.lifecycleService.startupKind !== StartupKind.ReloadedWindow) {
 
 			// Open the welcome even if we opened a set of default editors
 			if (!this.editorService.activeEditor || this.layoutService.openedDefaultEditors) {
@@ -170,22 +195,81 @@ export class StartupPageRunnerContribution extends Disposable implements IWorkbe
 		logo.src = FileAccess.asBrowserUri('vs/workbench/contrib/welcomeGettingStarted/browser/media/meta-ai-logo.svg').toString(true);
 		const title = $('h1', { id: 'llama-signed-out-title' }, localize('signedOutWelcomeTitle', "Welcome to Llama Code"));
 		const description = $('p', {}, localize('signedOutWelcomeDescription', "Sign in to start building with Llama Code."));
+		const accountList = $('.llama-signed-out-accounts', { 'aria-label': localize('knownAccounts', "Previously used accounts") });
+		const anotherAccountButton = $('button.llama-signed-out-another-account', { type: 'button' }, localize('signedOutWelcomeAnotherAccount', "Sign in with another account"));
 		const signInButton = $('button.llama-signed-out-sign-in', { type: 'button' },
 			$('span.llama-signed-out-sign-in-label', {}, localize('signedOutWelcomeSignIn', "Sign in")),
 			$('span.llama-signed-out-sign-in-arrow', { 'aria-hidden': 'true' }, '→'));
-		hero.append(logo, title, description, signInButton);
+		const skipButton = $('button.llama-signed-out-skip', { type: 'button' }, localize('signedOutWelcomeSkip', "Skip for now"));
+		hero.append(logo, title, description, accountList, signInButton, anotherAccountButton, skipButton);
 		screen.appendChild(hero);
 		workbench.appendChild(screen);
-		signInButton.focus();
 		let resumed = false;
-		const revealWorkbench = () => {
+		let closeAccountMenu: (() => void) | undefined;
+		const revealWorkbench = (skip = false) => {
 			if (resumed) {
 				return;
 			}
 			resumed = true;
+			closeAccountMenu?.();
+			this.skipSignedOutWelcome = skip;
 			screen.remove();
 			this.run().then(undefined, onUnexpectedError);
 		};
+		const renderAccounts = () => {
+			const accounts = this.getKnownSignInAccounts();
+			accountList.replaceChildren();
+			accountList.hidden = accounts.length === 0;
+			signInButton.hidden = accounts.length > 0;
+			anotherAccountButton.hidden = accounts.length === 0;
+			for (const account of accounts) {
+				const row = $('.llama-signed-out-account');
+				const signInAsAccount = $('button.llama-signed-out-account-main', { type: 'button' });
+				const avatar = $('.llama-signed-out-account-avatar');
+				if (account.avatar) {
+					const image = $('img', { alt: '', 'aria-hidden': 'true' });
+					image.src = account.avatar;
+					image.referrerPolicy = 'no-referrer';
+					image.onerror = () => {
+						image.remove();
+						avatar.textContent = account.fullName.trim().charAt(0).toLocaleUpperCase();
+					};
+					avatar.appendChild(image);
+				} else {
+					avatar.textContent = account.fullName.trim().charAt(0).toLocaleUpperCase();
+				}
+				const details = $('.llama-signed-out-account-details');
+				const name = $('.llama-signed-out-account-name', {}, account.fullName);
+				const identifier = $('.llama-signed-out-account-identifier', {}, account.identifier || account.providerName);
+				details.append(name, identifier);
+				signInAsAccount.append(avatar, details);
+				const moreButton = $('button.llama-signed-out-account-more', {
+					type: 'button',
+					'aria-label': localize('accountOptions', "Options for {0}", account.fullName),
+					'aria-haspopup': 'menu',
+					'aria-expanded': 'false'
+				}, '…');
+				row.append(signInAsAccount, moreButton);
+				accountList.appendChild(row);
+				signInAsAccount.addEventListener('click', async () => {
+					signInAsAccount.disabled = true;
+					try {
+						await this.authenticationService.createSession(account.providerId, [], { account: { id: account.accountId, label: account.fullName } });
+						revealWorkbench();
+					} catch (error) {
+						this.notificationService.error(error instanceof Error ? error.message : String(error));
+					} finally {
+						signInAsAccount.disabled = false;
+					}
+				});
+				moreButton.addEventListener('click', () => {
+					closeAccountMenu?.();
+					this.showKnownAccountMenu(account, moreButton, renderAccounts, close => closeAccountMenu = close);
+				});
+			}
+		};
+		renderAccounts();
+		void this.refreshKnownSignInAccounts().then(renderAccounts, onUnexpectedError);
 		this._register(toDisposable(() => screen.remove()));
 		this._register(this.defaultAccountService.onDidChangeDefaultAccount(account => {
 			if (account) {
@@ -205,12 +289,131 @@ export class StartupPageRunnerContribution extends Disposable implements IWorkbe
 				signInButton.disabled = false;
 			}
 		}));
-		this._register(addDisposableListener(screen, 'keydown', event => {
-			if (event.key === 'Tab') {
-				event.preventDefault();
-				signInButton.focus();
+		this._register(addDisposableListener(anotherAccountButton, 'click', async () => {
+			anotherAccountButton.disabled = true;
+			try {
+				const account = await this.defaultAccountService.signIn();
+				if (account) {
+					revealWorkbench();
+				}
+			} catch (error) {
+				this.notificationService.error(error instanceof Error ? error.message : String(error));
+			} finally {
+				anotherAccountButton.disabled = false;
 			}
 		}));
+		this._register(addDisposableListener(skipButton, 'click', () => revealWorkbench(true)));
+		this._register(addDisposableListener(screen, 'keydown', event => {
+			if (event.key !== 'Tab') {
+				return;
+			}
+			const focusable = [...screen.querySelectorAll<HTMLButtonElement>('button:not(:disabled):not([hidden])')];
+			const first = focusable[0];
+			const last = focusable[focusable.length - 1];
+			if (event.shiftKey && mainWindow.document.activeElement === first) {
+				event.preventDefault();
+				last?.focus();
+			} else if (!event.shiftKey && mainWindow.document.activeElement === last) {
+				event.preventDefault();
+				first?.focus();
+			}
+		}));
+		(screen.querySelector<HTMLButtonElement>('.llama-signed-out-account-main') ?? signInButton).focus();
+	}
+
+	private getKnownSignInAccounts(): IKnownSignInAccount[] {
+		const stored = this.storageService.get(knownSignInAccountsStorageKey, StorageScope.APPLICATION);
+		if (!stored) {
+			return [];
+		}
+		try {
+			const accounts = JSON.parse(stored) as IKnownSignInAccount[];
+			return Array.isArray(accounts) ? accounts.filter(account => account && typeof account.providerId === 'string' && typeof account.accountId === 'string' && typeof account.fullName === 'string') : [];
+		} catch {
+			return [];
+		}
+	}
+
+	private async hasActiveAuthenticationSession(): Promise<boolean> {
+		const providers = this.authenticationService.getProviderIds();
+		const results = await Promise.allSettled(providers.map(providerId => this.authenticationService.getSessions(providerId)));
+		return results.some(result => result.status === 'fulfilled' && result.value.length > 0);
+	}
+
+	private async refreshKnownSignInAccounts(): Promise<void> {
+		await Promise.allSettled(this.authenticationService.getProviderIds().map(providerId => this.rememberProviderAccounts(providerId)));
+	}
+
+	private rememberProviderAccounts(providerId: string): Promise<void> {
+		const update = this.knownAccountUpdateQueue.then(() => this.updateKnownAccountsForProvider(providerId));
+		this.knownAccountUpdateQueue = update.catch(() => undefined);
+		return update;
+	}
+
+	private async updateKnownAccountsForProvider(providerId: string): Promise<void> {
+		const sessions = await this.authenticationService.getSessions(providerId);
+		let providerName = providerId;
+		try {
+			providerName = this.authenticationService.getProvider(providerId).label;
+		} catch { /* Provider may have been unregistered between the event and lookup. */ }
+		const accounts = this.getKnownSignInAccounts();
+		for (const session of sessions) {
+			const account = session.account;
+			const known: IKnownSignInAccount = {
+				providerId,
+				providerName,
+				accountId: account.id,
+				fullName: account.label,
+				identifier: providerId === 'github' ? `@${account.label}` : account.id !== account.label ? account.id : providerName,
+				avatar: account.icon?.toString(true),
+			};
+			const index = accounts.findIndex(candidate => candidate.providerId === providerId && candidate.accountId === account.id);
+			if (index >= 0) {
+				accounts[index] = { ...accounts[index], ...known };
+			} else {
+				accounts.push(known);
+			}
+		}
+		this.storageService.store(knownSignInAccountsStorageKey, JSON.stringify(accounts), StorageScope.APPLICATION, StorageTarget.MACHINE);
+	}
+
+	private showKnownAccountMenu(account: IKnownSignInAccount, anchor: HTMLElement, rerender: () => void, onClose: (close: () => void) => void): void {
+		const menu = $('.llama-signed-out-account-menu', { role: 'menu' });
+		const remove = $('button', { role: 'menuitem', type: 'button' }, localize('removeAccount', "Remove account"));
+		menu.appendChild(remove);
+		const row = anchor.closest('.llama-signed-out-account');
+		row?.appendChild(menu);
+		anchor.setAttribute('aria-expanded', 'true');
+		let outsideListener: ReturnType<typeof addDisposableListener> | undefined;
+		const close = () => {
+			menu.remove();
+			outsideListener?.dispose();
+			anchor.setAttribute('aria-expanded', 'false');
+			onClose(() => undefined);
+		};
+		onClose(close);
+		const removeAccount = async () => {
+			let sessionRemovalError: unknown;
+			try {
+				const sessions = await this.authenticationService.getSessions(account.providerId);
+				await Promise.all(sessions.filter(session => session.account.id === account.accountId).map(session => this.authenticationService.removeSession(account.providerId, session.id)));
+			} catch (error) {
+				sessionRemovalError = error;
+			}
+			const accounts = this.getKnownSignInAccounts().filter(candidate => candidate.providerId !== account.providerId || candidate.accountId !== account.accountId);
+			this.storageService.store(knownSignInAccountsStorageKey, JSON.stringify(accounts), StorageScope.APPLICATION, StorageTarget.MACHINE);
+			close();
+			rerender();
+			if (sessionRemovalError) {
+				this.notificationService.error(sessionRemovalError instanceof Error ? sessionRemovalError.message : String(sessionRemovalError));
+			}
+		};
+		remove.addEventListener('click', () => void removeAccount());
+		outsideListener = addDisposableListener(mainWindow.document, 'pointerdown', event => {
+			if (!menu.contains(event.target as Node) && event.target !== anchor) {
+				close();
+			}
+		}, true);
 	}
 
 	private tryOpenWalkthroughForFolder(): boolean {
