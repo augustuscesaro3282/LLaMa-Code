@@ -126,10 +126,10 @@
 	border-radius: 0;
 }
 
-/* Keep the auxiliary bar background aligned with the primary sidebar in light theme. */
+/* Keep the auxiliary bar on the darker shell tone used by the activity rail. */
 .monaco-workbench.floating-panels .part.auxiliarybar {
 	border-radius: var(--vscode-secondarySideBar-cornerRadius, var(--vscode-cornerRadius-large));
-	background-color: var(--vscode-sideBar-background) !important;
+	background-color: var(--vscode-activityBar-background) !important;
 }
 
 /* With no title bar and no banner above them (`.top-window-edge`, e.g. native fullscreen
