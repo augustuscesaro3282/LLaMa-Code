@@ -178,7 +178,7 @@
 	overflow: hidden;
 	margin: 0 6px;
 	border-radius: 9999px;
-	height: 22px;
+	height: 32px;
 	width: 38vw;
 	max-width: 600px;
 }
@@ -192,6 +192,7 @@
 	justify-content: start;
 	overflow: hidden;
 	margin: auto;
+	padding: 0 14px;
 	max-width: 600px;
 }
 
@@ -242,7 +243,7 @@
 /* Compact mode: left-aligned label, no icon, full width */
 .monaco-workbench .part.titlebar > .titlebar-container > .titlebar-center > .window-title > .command-center .action-item.command-center-center .action-item.command-center-quick-pick.compact-mode {
 	margin: auto auto auto 0;
-	padding-left: 8px;
+	padding-left: 14px;
 	flex: 1;
 }
 
@@ -260,7 +261,7 @@
 
 .monaco-workbench .part.titlebar > .titlebar-container > .titlebar-center > .window-title > .command-center .action-item.command-center-center.multiple {
 	justify-content: flex-start;
-	padding: 0 12px;
+	padding: 0 14px;
 }
 
 .monaco-workbench .part.titlebar > .titlebar-container > .titlebar-center > .window-title > .command-center .action-item.command-center-center.multiple.active .action-label {

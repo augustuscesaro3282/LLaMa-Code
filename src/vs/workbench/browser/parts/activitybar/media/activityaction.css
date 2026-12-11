@@ -63,11 +63,15 @@
 	font-size: min(var(--activity-bar-icon-size, 24px), 20px);
 	align-items: center;
 	justify-content: center;
+	border-radius: 50%;
 }
 
 .monaco-workbench .activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item.checked .action-label.codicon {
-	border-radius: 9999px;
 	background-color: var(--vscode-activityBar-activeBackground);
+}
+
+.monaco-workbench .activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item:not(.checked):hover .action-label.codicon {
+	background-color: var(--vscode-toolbar-hoverBackground);
 }
 
 .monaco-workbench .activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item.active .action-label.codicon,
@@ -92,6 +96,12 @@
 	border-left: 2px solid;
 }
 
+/* Keep the selected state on the rounded icon instead of drawing a second edge indicator. */
+.monaco-workbench:not(.hc-black):not(.hc-light) .activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item.checked .active-item-indicator:before,
+.monaco-workbench:not(.hc-black):not(.hc-light) .activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item:focus .active-item-indicator:before {
+	display: none;
+}
+
 .monaco-workbench.hc-black .activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item.checked .active-item-indicator:before,
 .monaco-workbench.hc-black .activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item:focus .active-item-indicator:before {
 	border-color: var(--vscode-activityBar-activeBorder);
@@ -104,6 +114,7 @@
 
 .monaco-workbench .activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item.checked:focus-visible .action-label {
 	outline: var(--vscode-strokeThickness) solid var(--vscode-focusBorder);
+	border-radius: 50%;
 }
 
 
