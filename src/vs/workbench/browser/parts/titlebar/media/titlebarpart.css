@@ -173,14 +173,15 @@
 	display: flex;
 	align-items: stretch;
 	color: var(--vscode-commandCenter-foreground);
-	background-color: var(--vscode-commandCenter-background, var(--vscode-input-background));
-	border: 1px solid var(--vscode-commandCenter-inactiveBorder, var(--vscode-widget-border));
+	background-color: var(--vscode-commandCenter-background, var(--vscode-input-background)) !important;
+	border: 1px solid color-mix(in srgb, var(--vscode-commandCenter-foreground) 22%, transparent) !important;
 	overflow: hidden;
 	margin: 0 6px;
 	border-radius: 9999px !important;
-	height: 32px;
+	height: 36px;
 	width: 38vw;
 	max-width: 600px;
+	padding: 0 8px !important;
 }
 
 .monaco-workbench .part.titlebar .command-center > .monaco-toolbar > .monaco-action-bar > .actions-container > .action-item:not(.command-center-center) > .action-label {
@@ -192,7 +193,8 @@
 	justify-content: start;
 	overflow: hidden;
 	margin: auto;
-	padding: 0 14px;
+	padding: 0 12px !important;
+	border-radius: 9999px !important;
 	max-width: 600px;
 }
 
@@ -243,7 +245,7 @@
 /* Compact mode: left-aligned label, no icon, full width */
 .monaco-workbench .part.titlebar > .titlebar-container > .titlebar-center > .window-title > .command-center .action-item.command-center-center .action-item.command-center-quick-pick.compact-mode {
 	margin: auto auto auto 0;
-	padding-left: 14px;
+	padding: 0 12px !important;
 	flex: 1;
 }
 
@@ -283,6 +285,46 @@
 	color: var(--vscode-commandCenter-activeForeground);
 	background-color: var(--vscode-commandCenter-activeBackground);
 	border-color: var(--vscode-commandCenter-activeBorder);
+}
+
+/* The closed, visible Command Center control (before the quick input opens). */
+.monaco-workbench .part.titlebar .command-center .action-item.command-center-center,
+.monaco-workbench .part.titlebar .command-center .action-item.command-center-center > .monaco-toolbar,
+.monaco-workbench .part.titlebar .command-center .action-item.command-center-center .command-center-quick-pick,
+.monaco-workbench .part.titlebar .command-center .action-item.command-center-center .command-center-quick-pick > .action-label {
+	border-radius: 9999px !important;
+}
+
+.monaco-workbench .part.titlebar .command-center .action-item.command-center-center {
+	flex: 0 1 38vw;
+	min-width: 180px;
+}
+
+.monaco-workbench .part.titlebar .command-center .action-item.command-center-center > .monaco-toolbar,
+.monaco-workbench .part.titlebar .command-center .action-item.command-center-center > .monaco-toolbar > .monaco-action-bar,
+.monaco-workbench .part.titlebar .command-center .action-item.command-center-center > .monaco-toolbar > .monaco-action-bar > .actions-container {
+	flex: 1;
+	width: 100%;
+	min-width: 0;
+	background: transparent !important;
+	border: 0 !important;
+	box-shadow: none !important;
+}
+
+.monaco-workbench .part.titlebar .command-center .action-item.command-center-center .command-center-quick-pick {
+	flex: 1;
+	min-width: 0;
+	padding: 0 16px !important;
+	background: transparent !important;
+	border: 0 !important;
+	box-shadow: none !important;
+}
+
+.monaco-workbench .part.titlebar .command-center .action-item.command-center-center .command-center-quick-pick > .action-label {
+	padding: 0 8px !important;
+	background-color: transparent !important;
+	border: 0 !important;
+	box-shadow: none !important;
 }
 
 /* Menubar */
