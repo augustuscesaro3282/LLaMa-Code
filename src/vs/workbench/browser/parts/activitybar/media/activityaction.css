@@ -60,24 +60,56 @@
 }
 
 .monaco-workbench .activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-label.codicon {
+	width: var(--activity-bar-width, 48px);
+	height: var(--activity-bar-action-height, 48px);
 	font-size: min(var(--activity-bar-icon-size, 24px), 20px);
 	align-items: center;
 	justify-content: center;
 	border-radius: 50%;
 }
 
+.monaco-workbench .activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-label.codicon::after {
+	content: '';
+	position: absolute;
+	z-index: 0;
+	inset: 2px;
+	border-radius: 50%;
+	box-sizing: border-box;
+	pointer-events: none;
+	transition: background-color 100ms ease, border-color 100ms ease;
+}
+
+.monaco-workbench .activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-label::before {
+	position: relative;
+	z-index: 1;
+	border-radius: 50%;
+}
+
 .monaco-workbench .activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item.checked .action-label.codicon {
-	background-color: var(--vscode-activityBar-activeBackground);
+	background-color: transparent;
+	color: #ffffff !important;
 }
 
 .monaco-workbench .activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item:not(.checked):hover .action-label.codicon {
-	background-color: var(--vscode-toolbar-hoverBackground);
+	background-color: transparent;
+}
+
+.monaco-workbench .activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item.checked .action-label.codicon::after {
+	background-color: #0866ff;
+}
+
+.monaco-workbench .activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item:not(.checked):hover .action-label.codicon::after {
+	background-color: color-mix(in srgb, var(--vscode-activityBar-foreground) 6%, var(--vscode-activityBar-background));
 }
 
 .monaco-workbench .activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item.active .action-label.codicon,
 .monaco-workbench .activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item:focus .action-label.codicon,
 .monaco-workbench .activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item:hover .action-label.codicon {
 	color: var(--vscode-activityBar-foreground) !important;
+}
+
+.monaco-workbench .activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item.checked .action-label.codicon {
+	color: #ffffff !important;
 }
 .monaco-workbench .activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item.active .action-label.uri-icon,
 .monaco-workbench .activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item:focus .action-label.uri-icon,
@@ -99,6 +131,10 @@
 /* Keep the selected state on the rounded icon instead of drawing a second edge indicator. */
 .monaco-workbench:not(.hc-black):not(.hc-light) .activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item.checked .active-item-indicator:before,
 .monaco-workbench:not(.hc-black):not(.hc-light) .activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item:focus .active-item-indicator:before {
+	display: none;
+}
+
+.monaco-workbench:not(.hc-black):not(.hc-light) .activitybar > .content :not(.monaco-menu) > .monaco-action-bar .active-item-indicator {
 	display: none;
 }
 

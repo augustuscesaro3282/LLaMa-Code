@@ -194,9 +194,8 @@
 
 .monaco-workbench .editor-group-watermark .watermark-entry:hover,
 .monaco-workbench .empty-editor-hint-actions .watermark-entry:hover {
-	background-color: var(--vscode-toolbar-hoverBackground);
-	outline: var(--vscode-strokeThickness) dashed var(--vscode-toolbar-hoverOutline);
-	outline-offset: calc(-1 * var(--vscode-strokeThickness));
+	background-color: color-mix(in srgb, var(--vscode-foreground) 6%, var(--vscode-editor-background));
+	outline: none;
 }
 
 .monaco-workbench .editor-group-watermark .watermark-entry:focus-visible,

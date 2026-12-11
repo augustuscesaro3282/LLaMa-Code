@@ -191,16 +191,16 @@ export class StartupPageRunnerContribution extends Disposable implements IWorkbe
 		const workbench = this.layoutService.getContainer(mainWindow);
 		const screen = $('.llama-signed-out-screen', { role: 'main', 'aria-labelledby': 'llama-signed-out-title' });
 		const hero = $('.llama-signed-out-hero');
-		const logo = $('img.llama-signed-out-logo', { alt: localize('metaAiLogoAlt', "Meta AI logo") });
+		const logo = $('img.llama-signed-out-logo', { alt: localize('metaAiLogoAlt', "Meta AI logo") }) as HTMLImageElement;
 		logo.src = FileAccess.asBrowserUri('vs/workbench/contrib/welcomeGettingStarted/browser/media/meta-ai-logo.svg').toString(true);
 		const title = $('h1', { id: 'llama-signed-out-title' }, localize('signedOutWelcomeTitle', "Welcome to Llama Code"));
 		const description = $('p', {}, localize('signedOutWelcomeDescription', "Sign in to start building with Llama Code."));
 		const accountList = $('.llama-signed-out-accounts', { 'aria-label': localize('knownAccounts', "Previously used accounts") });
-		const anotherAccountButton = $('button.llama-signed-out-another-account', { type: 'button' }, localize('signedOutWelcomeAnotherAccount', "Sign in with another account"));
+		const anotherAccountButton = $('button.llama-signed-out-another-account', { type: 'button' }, localize('signedOutWelcomeAnotherAccount', "Sign in with another account")) as HTMLButtonElement;
 		const signInButton = $('button.llama-signed-out-sign-in', { type: 'button' },
 			$('span.llama-signed-out-sign-in-label', {}, localize('signedOutWelcomeSignIn', "Sign in")),
-			$('span.llama-signed-out-sign-in-arrow', { 'aria-hidden': 'true' }, '→'));
-		const skipButton = $('button.llama-signed-out-skip', { type: 'button' }, localize('signedOutWelcomeSkip', "Skip for now"));
+			$('span.llama-signed-out-sign-in-arrow', { 'aria-hidden': 'true' }, '→')) as HTMLButtonElement;
+		const skipButton = $('button.llama-signed-out-skip', { type: 'button' }, localize('signedOutWelcomeSkip', "Skip for now")) as HTMLButtonElement;
 		hero.append(logo, title, description, accountList, signInButton, anotherAccountButton, skipButton);
 		screen.appendChild(hero);
 		workbench.appendChild(screen);
@@ -224,10 +224,10 @@ export class StartupPageRunnerContribution extends Disposable implements IWorkbe
 			anotherAccountButton.hidden = accounts.length === 0;
 			for (const account of accounts) {
 				const row = $('.llama-signed-out-account');
-				const signInAsAccount = $('button.llama-signed-out-account-main', { type: 'button' });
+				const signInAsAccount = $('button.llama-signed-out-account-main', { type: 'button' }) as HTMLButtonElement;
 				const avatar = $('.llama-signed-out-account-avatar');
 				if (account.avatar) {
-					const image = $('img', { alt: '', 'aria-hidden': 'true' });
+					const image = $('img', { alt: '', 'aria-hidden': 'true' }) as HTMLImageElement;
 					image.src = account.avatar;
 					image.referrerPolicy = 'no-referrer';
 					image.onerror = () => {

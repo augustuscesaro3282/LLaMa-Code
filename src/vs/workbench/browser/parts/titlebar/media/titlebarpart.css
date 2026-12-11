@@ -173,11 +173,11 @@
 	display: flex;
 	align-items: stretch;
 	color: var(--vscode-commandCenter-foreground);
-	background-color: var(--vscode-commandCenter-background);
-	border: 1px solid var(--vscode-commandCenter-border);
+	background-color: var(--vscode-commandCenter-background, var(--vscode-input-background));
+	border: 1px solid var(--vscode-commandCenter-inactiveBorder, var(--vscode-widget-border));
 	overflow: hidden;
 	margin: 0 6px;
-	border-radius: 9999px;
+	border-radius: 9999px !important;
 	height: 32px;
 	width: 38vw;
 	max-width: 600px;
@@ -274,7 +274,9 @@
 
 .monaco-workbench .part.titlebar.inactive > .titlebar-container > .titlebar-center > .window-title > .command-center .action-item.command-center-center {
 	color: var(--vscode-titleBar-inactiveForeground);
-	border-color: var(--vscode-commandCenter-inactiveBorder) !important;
+	background-color: var(--vscode-commandCenter-background, var(--vscode-input-background));
+	border-color: var(--vscode-commandCenter-inactiveBorder, var(--vscode-widget-border)) !important;
+	border-radius: 9999px !important;
 }
 
 .monaco-workbench .part.titlebar > .titlebar-container > .titlebar-center > .window-title > .command-center .action-item.command-center-center:HOVER {

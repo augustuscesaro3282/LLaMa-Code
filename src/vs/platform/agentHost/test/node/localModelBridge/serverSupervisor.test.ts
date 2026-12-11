@@ -20,7 +20,7 @@ import { getWindowsTerminateCommand, NodeLongLivedProcessSpawner, NodeProcessCon
 import { buildLLaMaServerArgs, buildServerEnvironment, ServerSupervisor, SERVER_LOCK_TYPE, SERVER_RECORD_FILE_NAME, type ILocalModelServerEvent, type IServerLaunchPlan, type IServerRecord, type IServerSupervisorTimings } from '../../../node/copilot/localModelBridge/shim/serverSupervisor.js';
 import type { LocalModelServingError } from '../../../node/copilot/localModelBridge/shim/servingAccess.js';
 import type { IServerStartConfig } from '../../../node/copilot/localModelBridge/shim/servingProfile.js';
-import { createFakeLLaMaFetch, FakeLLaMaSpawner, FakeProcessControl, type IFakeLLaMaServerOptions } from './fakeLLaMaServer.js';
+import { createFakeLLaMaFetch, FakeLLaMaSpawner, FakeProcessControl, type IFakeLLaMaServerOptions } from './fakeLlamaServer.js';
 import { FakeClock } from './fakeServingAccess.js';
 
 interface ITestPlan extends IServerLaunchPlan {

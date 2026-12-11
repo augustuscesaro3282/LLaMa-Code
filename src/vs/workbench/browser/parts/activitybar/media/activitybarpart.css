@@ -6,6 +6,8 @@
 .monaco-workbench .part.activitybar {
 	width: var(--activity-bar-width, 48px);
 	height: 100%;
+	border: 0 !important;
+	box-shadow: none !important;
 }
 
 /* Activity Bar - shadow when sidebar is hidden or on the right */
@@ -17,14 +19,13 @@
 	box-shadow: var(--vscode-shadow-md);
 }
 
+.monaco-workbench.nosidebar .part.activitybar,
+.monaco-workbench.activitybar-right .part.activitybar {
+	box-shadow: none !important;
+}
+
 .monaco-workbench .activitybar.bordered::before {
-	content: '';
-	float: left;
-	position: absolute;
-	box-sizing: border-box;
-	height: 100%;
-	width: 0px;
-	border-color: inherit;
+	display: none !important;
 }
 
 .monaco-workbench .activitybar.left.bordered::before {

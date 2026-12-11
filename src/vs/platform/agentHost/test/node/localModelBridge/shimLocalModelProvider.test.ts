@@ -32,7 +32,7 @@ import { ServerSupervisor } from '../../../node/copilot/localModelBridge/shim/se
 import type { ILLaMaDevice } from '../../../node/copilot/localModelBridge/shim/servingProfile.js';
 import { createNodeShimLocalModelProviderHost, ShimLocalModelProvider, type IShimCatalog, type IShimLocalModelProviderHost, type IShimRuntime } from '../../../node/copilot/localModelBridge/shim/shimLocalModelProvider.js';
 import { buildManifest, LocalModelStore } from '../../../node/copilot/localModelBridge/shim/store.js';
-import { createFakeLLaMaFetch, FakeLLaMaSpawner, FakeProcessControl, type IFakeLLaMaServerOptions } from './fakeLLaMaServer.js';
+import { createFakeLLaMaFetch, FakeLLaMaSpawner, FakeProcessControl, type IFakeLLaMaServerOptions } from './fakeLlamaServer.js';
 import { FakeClock } from './fakeServingAccess.js';
 
 const MIB = 1024 * 1024;
