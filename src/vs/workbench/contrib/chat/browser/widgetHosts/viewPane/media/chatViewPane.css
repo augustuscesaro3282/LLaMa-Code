@@ -95,7 +95,7 @@
 
 .monaco-workbench .chat-viewpane .interactive-session .chat-input-container {
 	background-color: var(--vscode-editor-background) !important;
-	padding: 6px 10px 8px;
+	padding: 4px 8px 6px;
 }
 
 .monaco-workbench .chat-viewpane .interactive-session .chat-editor-container .interactive-input-editor .monaco-editor,

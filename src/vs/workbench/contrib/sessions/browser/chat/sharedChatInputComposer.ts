@@ -506,31 +506,16 @@ export class SharedChatInputComposer extends Disposable implements INewSessionCo
 			}));
 		}
 
-		// Status indicators share the row, and with it the phone chip lane above the input.
-		const statusToolbar = this._register(this._scopedInstantiationService.createInstance(MenuWorkbenchToolBar, dom.append(secondaryControlsContainer, dom.$('.new-chat-status-toolbar')), MenuId.ChatInputStatus, {
-			hoverDelegate: this.pickerHoverDelegate,
-			hiddenItemStrategy: HiddenItemStrategy.NoHide,
-			menuOptions: { shouldForwardArgs: true },
-			toolbarOptions: { primaryGroup: () => true },
-			actionViewItemProvider: (action, options) => action instanceof MenuItemAction
-				? this._scopedInstantiationService.createInstance(ComposerStatusActionViewItem, action, options)
-				: undefined,
-		}));
-		if (this._widget) {
-			statusToolbar.context = createChatInputToolbarContext(this._widget);
-		}
-
 		const updateVisibility = () => {
 			const repositoryControlCount = repositoryControlsContainer.parentElement === secondaryControlsContainer
 				? (repositoryToolbar?.getItemsLength() ?? 0) + (hostRepositoryControls?.visible.get() ? 1 : 0)
 				: 0;
-			bottomContainer.classList.toggle('empty', repositoryControlCount + statusToolbar.getItemsLength() === 0);
+			bottomContainer.classList.toggle('empty', repositoryControlCount === 0);
 		};
 		this._updateBottomContainerVisibility = updateVisibility;
 		if (repositoryToolbar) {
 			this._register(repositoryToolbar.onDidChangeMenuItems(updateVisibility));
 		}
-		this._register(statusToolbar.onDidChangeMenuItems(updateVisibility));
 		this._register(installMobileChipLaneScroll(bottomContainer, this.layoutService));
 		const bottomPickerResponsiveLayout = this._bottomPickerResponsiveLayout = this._register(new ChatInputPickerResponsiveLayout('SharedChatInputComposer.bottomPicker', bottomContainer, {
 			isCompactionEnabled: () => !isPhoneLayout(this.layoutService),

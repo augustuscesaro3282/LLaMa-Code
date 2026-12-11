@@ -65,6 +65,7 @@
 .new-chat-input-container .chat-input-container {
 	overflow: hidden;
 	border-color: var(--vscode-agentsChatInput-border);
+	padding: 4px 8px 6px;
 }
 
 .chat-input-picker-item .action-label.disabled,
