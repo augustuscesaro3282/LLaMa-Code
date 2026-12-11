@@ -10,7 +10,7 @@
 
 .monaco-workbench .part.sidebar {
 	border: 0 !important;
-	border-left: 1px solid var(--vscode-sideBar-border, var(--vscode-widget-border)) !important;
+	border-left: 1px solid color-mix(in srgb, var(--vscode-foreground) 18%, transparent) !important;
 	border-radius: 16px 0 0 16px;
 	box-shadow: none !important;
 }
