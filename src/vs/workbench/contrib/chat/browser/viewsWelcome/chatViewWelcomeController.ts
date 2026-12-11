@@ -127,6 +127,8 @@ export interface IChatViewWelcomeContent {
 	tips?: IMarkdownString;
 	readonly inputPart?: HTMLElement;
 	readonly useLargeIcon?: boolean;
+	readonly quickActions?: readonly { readonly label: string; readonly prompt: string }[];
+	readonly onQuickActionSelected?: (prompt: string) => void;
 }
 
 export interface IChatViewWelcomeRenderOptions {
@@ -178,13 +180,24 @@ export class ChatViewWelcomePart extends Disposable {
 			const title = dom.append(this.element, $('.chat-welcome-view-title'));
 			title.textContent = content.title;
 
-			const message = dom.append(this.element, $('.chat-welcome-view-message'));
+			if (content.message) {
+				const message = dom.append(this.element, $('.chat-welcome-view-message'));
+				if (typeof content.message === 'string') {
+					dom.append(message, $('p', undefined, content.message));
+				} else {
+					const messageResult = this.renderMarkdownMessageContent(content.message, options);
+					dom.append(message, messageResult.element);
+				}
+			}
 
-			if (typeof content.message === 'string') {
-				dom.append(message, $('p', undefined, content.message));
-			} else {
-				const messageResult = this.renderMarkdownMessageContent(content.message, options);
-				dom.append(message, messageResult.element);
+			if (content.quickActions?.length) {
+				const quickActions = dom.append(this.element, $('.chat-welcome-view-quick-actions'));
+				for (const action of content.quickActions) {
+					const button = dom.append(quickActions, $('button.chat-welcome-view-quick-action'));
+					button.setAttribute('type', 'button');
+					button.textContent = action.label;
+					this._register(dom.addStandardDisposableListener(button, dom.EventType.CLICK, () => content.onQuickActionSelected?.(action.prompt)));
+				}
 			}
 
 			// Additional message

@@ -20,6 +20,18 @@
 	background-color: var(--vscode-editor-background) !important;
 }
 
+/* Sidebar views and their trees otherwise paint their own list/sidebar token
+ * backgrounds, which can contrast with the surrounding Explorer surface. */
+.monaco-workbench .part.sidebar .pane-body,
+.monaco-workbench .part.sidebar .pane > .pane-body,
+.monaco-workbench .part.sidebar .viewlet,
+.monaco-workbench .part.sidebar .tree-explorer-viewlet-tree-view,
+.monaco-workbench .part.sidebar .customview-tree,
+.monaco-workbench .part.sidebar .search-view,
+.monaco-workbench .part.sidebar .monaco-list {
+	background-color: var(--vscode-editor-background) !important;
+}
+
 .monaco-workbench:not(.floating-panels) .part.sidebar::before {
 	content: '';
 	position: absolute;

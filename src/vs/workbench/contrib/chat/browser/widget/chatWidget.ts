@@ -12,15 +12,15 @@ import { IMouseWheelEvent } from '../../../../../base/browser/mouseEvent.js';
 import { disposableTimeout, timeout } from '../../../../../base/common/async.js';
 import { CancellationToken, CancellationTokenSource } from '../../../../../base/common/cancellation.js';
 import { Codicon } from '../../../../../base/common/codicons.js';
+import { FileAccess, Schemas } from '../../../../../base/common/network.js';
 import { toErrorMessage } from '../../../../../base/common/errorMessage.js';
 import { CancellationError, ErrorNoTelemetry, isCancellationError } from '../../../../../base/common/errors.js';
 import { Emitter, Event } from '../../../../../base/common/event.js';
 import { hash } from '../../../../../base/common/hash.js';
 import { IMarkdownString, MarkdownString } from '../../../../../base/common/htmlContent.js';
 import { Iterable } from '../../../../../base/common/iterator.js';
-import { Disposable, DisposableStore, IDisposable, MutableDisposable, thenIfNotDisposed, toDisposable } from '../../../../../base/common/lifecycle.js';
+import { Disposable, DisposableStore, IDisposable, MutableDisposable, toDisposable } from '../../../../../base/common/lifecycle.js';
 import { ResourceSet } from '../../../../../base/common/map.js';
-import { Schemas } from '../../../../../base/common/network.js';
 import { IsSessionsWindowContext } from '../../../../common/contextkeys.js';
 import { filter } from '../../../../../base/common/objects.js';
 import { autorun, constObservable, derived, IObservable, IReader, observableFromEvent, observableValue } from '../../../../../base/common/observable.js';
@@ -51,7 +51,6 @@ import { ServiceCollection } from '../../../../../platform/instantiation/common/
 import { ILogService } from '../../../../../platform/log/common/log.js';
 import { bindContextKey } from '../../../../../platform/observable/common/platformObservableUtils.js';
 import { Link } from '../../../../../platform/opener/browser/link.js';
-import product from '../../../../../platform/product/common/product.js';
 import { Progress } from '../../../../../platform/progress/common/progress.js';
 import { ITelemetryService } from '../../../../../platform/telemetry/common/telemetry.js';
 import { IThemeService } from '../../../../../platform/theme/common/themeService.js';
@@ -91,8 +90,8 @@ import { MarshalledId } from '../../../../../base/common/marshallingIds.js';
 import { IChatGoalSummaryService } from '../chatGoalSummaryService.js';
 import { ILanguageModelToolsService, isToolSet } from '../../common/tools/languageModelToolsService.js';
 import { IHandOff, PromptHeader } from '../../common/promptSyntax/promptFileParser.js';
-import { IPromptsService, PromptsStorage } from '../../common/promptSyntax/service/promptsService.js';
-import { GENERATE_AGENT_INSTRUCTIONS_COMMAND_ID, handleModeSwitch } from '../actions/chatActions.js';
+import { PromptsStorage } from '../../common/promptSyntax/service/promptsService.js';
+import { handleModeSwitch } from '../actions/chatActions.js';
 import { captureForkPromptSourceInput, IForkPromptSourceInput } from '../actions/chatForkActions.js';
 import { ChatTreeItem, ChatViewPaneTarget, IChatAcceptInputOptions, IChatAccessibilityService, IChatBackgroundActivityPillSections, IChatCodeBlockInfo, IChatFileTreeInfo, IChatFindController, IChatListItemRendererOptions, IChatPasteTargetService, IChatRespondent, IChatWidget, IChatWidgetService, IChatWidgetViewContext, IChatWidgetViewModelChangeEvent, IChatWidgetViewOptions, IChatWidgetViewState, isIChatResourceViewContext, isIChatViewViewContext } from '../chat.js';
 import { ChatAttachmentModel } from '../attachments/chatAttachmentModel.js';
@@ -308,8 +307,6 @@ const supportsAllAttachments: Required<Omit<IChatAgentAttachmentCapabilities, 't
 	supportsCheckpoints: true,
 };
 
-const DISCLAIMER = localize('chatDisclaimer', "AI responses may be inaccurate");
-
 /** Set on the container when {@link IChatWidgetViewOptions.persistentContentHeight} is, floating the persistent content. */
 export const chatFloatingPersistentContentClass = 'chat-floating-persistent-content';
 
@@ -504,9 +501,6 @@ export class ChatWidget extends Disposable implements IChatWidget {
 	/** Whether its input shows: not while the chat is read-only without it (see {@link setInputVisible}). */
 	readonly inputVisible: IObservable<boolean> = this._inputVisibleObs;
 
-	private _instructionFilesCheckPromise: Promise<boolean> | undefined;
-	private _instructionFilesExist: boolean | undefined;
-
 	private _isRenderingWelcome = false;
 	private _isLoading = false;
 
@@ -669,7 +663,6 @@ export class ChatWidget extends Disposable implements IChatWidget {
 		@IChatSlashCommandService private readonly chatSlashCommandService: IChatSlashCommandService,
 		@IChatEditingService chatEditingService: IChatEditingService,
 		@ITelemetryService private readonly telemetryService: ITelemetryService,
-		@IPromptsService private readonly promptsService: IPromptsService,
 		@ICustomizationHarnessService private readonly customizationHarnessService: ICustomizationHarnessService,
 		@ILanguageModelToolsService private readonly toolsService: ILanguageModelToolsService,
 		@IChatLayoutService private readonly chatLayoutService: IChatLayoutService,
@@ -1733,18 +1726,7 @@ export class ChatWidget extends Disposable implements IChatWidget {
 
 			const numItems = this.viewModel?.getItems().length ?? 0;
 			if (!numItems) {
-				const defaultAgent = this.chatAgentService.getDefaultAgent(this.location, this.input.currentModeKind);
-				let additionalMessage: string | IMarkdownString | undefined;
-				if (this.chatEntitlementService.anonymous && !this.chatEntitlementService.sentiment.completed) {
-					const providers = product.defaultChatAgent.provider;
-					additionalMessage = new MarkdownString(localize({ key: 'settings', comment: ['{Locked="]({2})"}', '{Locked="]({3})"}'] }, "By continuing with {0} Copilot, you agree to {1}'s [Terms]({2}) and [Privacy Statement]({3}).", providers.default.name, providers.default.name, product.defaultChatAgent.termsStatementUrl, product.defaultChatAgent.privacyStatementUrl), { isTrusted: true });
-				} else {
-					additionalMessage = defaultAgent?.metadata.additionalWelcomeMessage;
-				}
-				if (!additionalMessage && (!this._lockedAgent || this._lockedAgent.agentHostProviderId)) {
-					additionalMessage = this._getGenerateInstructionsMessage();
-				}
-				const welcomeContent = this.getWelcomeViewContent(additionalMessage);
+				const welcomeContent = this.getWelcomeViewContent();
 				if (!this.welcomePart.value || this.welcomePart.value.needsRerender(welcomeContent)) {
 					dom.clearNode(this.welcomeMessageContainer);
 
@@ -1800,55 +1782,7 @@ export class ChatWidget extends Disposable implements IChatWidget {
 	}
 
 
-	private _getGenerateInstructionsMessage(): IMarkdownString {
-		// Start checking for instruction files immediately if not already done
-		if (!this._instructionFilesCheckPromise) {
-			this._instructionFilesCheckPromise = this._checkForAgentInstructionFiles();
-			// Use VS Code's idiomatic pattern for disposal-safe promise callbacks
-			this._register(thenIfNotDisposed(this._instructionFilesCheckPromise, hasFiles => {
-				this._instructionFilesExist = hasFiles;
-				// Only re-render if the current view still doesn't have items and we're showing the welcome message
-				const hasViewModelItems = this.viewModel?.getItems().length ?? 0;
-				if (hasViewModelItems === 0) {
-					this.renderWelcomeViewContentIfNeeded();
-				}
-			}));
-		}
-
-		// If we already know the result, use it
-		if (this._instructionFilesExist === true) {
-			// Don't show generate instructions message if files exist
-			return new MarkdownString('');
-		} else if (this._instructionFilesExist === false) {
-			// Show generate instructions message if no files exist
-			return new MarkdownString(localize(
-				'chatWidget.instructions',
-				"[Generate Agent Instructions]({0}) to onboard AI onto your codebase.",
-				`command:${GENERATE_AGENT_INSTRUCTIONS_COMMAND_ID}`
-			), { isTrusted: { enabledCommands: [GENERATE_AGENT_INSTRUCTIONS_COMMAND_ID] } });
-		}
-
-		// While checking, don't show the generate instructions message
-		return new MarkdownString('');
-	}
-
-	/**
-	 * Checks if any agent instruction files (.github/copilot-instructions.md or AGENTS.md) exist in the workspace.
-	 * Used to determine whether to show the "Generate Agent Instructions" hint.
-	 *
-	 * @returns true if instruction files exist OR if instruction features are disabled (to hide the hint)
-	 */
-	private async _checkForAgentInstructionFiles(): Promise<boolean> {
-		try {
-			return (await this.promptsService.listAgentInstructions(CancellationToken.None)).length > 0;
-		} catch (error) {
-			// On error, assume no instruction files exist to be safe
-			this.logService.warn('[ChatWidget] Error checking for instruction files:', error);
-			return false;
-		}
-	}
-
-	private getWelcomeViewContent(additionalMessage: string | IMarkdownString | undefined): IChatViewWelcomeContent {
+	private getWelcomeViewContent(): IChatViewWelcomeContent {
 		if (this.isLockedToCodingAgent && !this._lockedAgent?.agentHostProviderId) {
 			// Check for provider-specific customizations from chat sessions service
 			const contribution = this._lockedAgent ? this.chatSessionsService.getChatSessionContribution(this._lockedAgent.id) : undefined;
@@ -1859,33 +1793,33 @@ export class ChatWidget extends Disposable implements IChatWidget {
 			// Fallback to default messages if provider doesn't specify
 			const message = providerMessage
 				? new MarkdownString(providerMessage)
-				: (this._lockedAgent?.prefix === '@copilot '
-					? new MarkdownString(localize('copilotCodingAgentMessage', "This chat session will be forwarded to the {0} [coding agent]({1}) where work is completed in the background. ", this._lockedAgent.prefix, 'https://aka.ms/coding-agent-docs') + DISCLAIMER, { isTrusted: true })
-					: new MarkdownString(localize('genericCodingAgentMessage', "This chat session will be forwarded to the {0} coding agent where work is completed in the background. ", this._lockedAgent?.prefix) + DISCLAIMER));
+				: new MarkdownString(localize('genericCodingAgentMessage', "This chat will be handled by {0} in the background.", this._lockedAgent?.prefix));
 
 			return {
-				title: providerTitle ?? localize('codingAgentTitle', "Delegate to {0}", this._lockedAgent?.prefix),
+				title: providerTitle ?? localize('codingAgentTitle', "Your agent is working in the background"),
 				message,
 				icon: providerIcon ?? Codicon.sendToRemoteAgent,
-				additionalMessage,
 				useLargeIcon: !!providerIcon,
 			};
 		}
 
-		let title: string;
-		if (this.input.currentModeKind === ChatModeKind.Ask) {
-			title = localize('chatDescription', "Ask about your code");
-		} else if (this.input.currentModeKind === ChatModeKind.Edit) {
-			title = localize('editsTitle', "Edit in context");
-		} else {
-			title = localize('agentTitle', "Build with Agent");
-		}
+		const title = localize('agentTitle', "What are we building today?");
 
 		return {
 			title,
-			message: new MarkdownString(DISCLAIMER),
-			icon: Codicon.chatSparkle,
-			additionalMessage,
+			message: '',
+			icon: FileAccess.asBrowserUri('vs/workbench/contrib/welcomeGettingStarted/browser/media/meta-ai-logo.svg'),
+			quickActions: [
+				{ label: localize('chatQuickAction.buildFeature', "Build a feature"), prompt: localize('chatQuickAction.buildFeaturePrompt', "Help me implement a feature. Inspect the existing code and follow the project's patterns.") },
+				{ label: localize('chatQuickAction.reviewCode', "Review code"), prompt: localize('chatQuickAction.reviewCodePrompt', "Review the current code for bugs, edge cases, and regressions. Report findings with file and line references.") },
+				{ label: localize('chatQuickAction.writeTests', "Write unit tests"), prompt: localize('chatQuickAction.writeTestsPrompt', "Write focused unit tests for the current code, following the repository's test conventions.") },
+				{ label: localize('chatQuickAction.fixBug', "Fix a bug"), prompt: localize('chatQuickAction.fixBugPrompt', "Help me find and fix a bug. Inspect the related code and add a regression test.") },
+				{ label: localize('chatQuickAction.explainCode', "Explain code"), prompt: localize('chatQuickAction.explainCodePrompt', "Explain how the selected code or current workspace flow works, step by step.") },
+			],
+			onQuickActionSelected: prompt => {
+				this.input.setValue(prompt, false);
+				this.focusInput();
+			},
 		};
 	}
 
@@ -2204,22 +2138,22 @@ export class ChatWidget extends Disposable implements IChatWidget {
 			this.renderChatSuggestNextWidget();
 		}
 		this.readOnlyBanner?.setMessage(this.policyReadOnly
-			? localize('chatReadOnlyBanner.managedPolicy', "This chat is read-only because your organization requires the new Copilot experience.")
+			? localize('chatReadOnlyBanner.managedPolicy', "This chat is read-only because your organization requires the new agent experience.")
 			: historyStatus?.message);
 		const resource = this.viewModel?.sessionResource;
 		const hasRequests = this.viewModel?.model.hasRequests;
 		const canMove = this.policyReadOnly && hasRequests && this._agentHostService.supportsConversationImport;
 		this.readOnlyBanner?.setAction(this.policyReadOnly && resource ? {
 			label: !hasRequests
-				? localize('chatReadOnlyBanner.newCopilot', "New Copilot Chat")
+				? localize('chatReadOnlyBanner.newAgent', "New Agent Chat")
 				: canMove
-					? localize('chatReadOnlyBanner.continueInCopilot', "Move to Copilot")
-					: localize('chatReadOnlyBanner.continueWithTranscript', "Continue in Copilot"),
+					? localize('chatReadOnlyBanner.moveToAgent', "Move to Agent")
+					: localize('chatReadOnlyBanner.continueWithTranscript', "Continue with Agent"),
 			tooltip: !hasRequests
-				? localize('chatReadOnlyBanner.newDescription', "Start a new Copilot chat with your draft. Nothing will be sent automatically.")
+				? localize('chatReadOnlyBanner.newAgentDescription', "Start a new agent chat with your draft. Nothing will be sent automatically.")
 				: canMove
-					? localize('chatReadOnlyBanner.continueDescription', "Keep your conversation and draft in Copilot, then archive this chat. Nothing will be sent automatically.")
-					: localize('chatReadOnlyBanner.continueWithTranscriptDescription', "Start a new Copilot chat with this conversation attached as context and your draft. This chat stays available. Nothing will be sent automatically."),
+					? localize('chatReadOnlyBanner.moveToAgentDescription', "Keep your conversation and draft in the agent, then archive this chat. Nothing will be sent automatically.")
+					: localize('chatReadOnlyBanner.continueWithAgentDescription', "Start a new agent chat with this conversation attached as context and your draft. This chat stays available. Nothing will be sent automatically."),
 			run: () => this.moveLocalChatToCopilot(resource, 'manual'),
 		} : historyStatus?.action);
 		const wasBannerVisible = this.readOnlyBanner?.visible;
@@ -2347,7 +2281,7 @@ export class ChatWidget extends Disposable implements IChatWidget {
 					return;
 				}
 				attempted = true;
-				const movingMessage = localize('chatReadOnlyBanner.movingToCopilot', "Moving this chat to Copilot…");
+				const movingMessage = localize('chatReadOnlyBanner.movingToAgent', "Moving this chat to the agent…");
 				if (this.readOnlyBanner) {
 					this.readOnlyBanner.setMessage(movingMessage);
 				} else {
@@ -2374,8 +2308,8 @@ export class ChatWidget extends Disposable implements IChatWidget {
 						this.logService.error(provider ? 'Failed to automatically continue Agent Host chat in Copilot' : 'Failed to automatically move Local chat to Copilot', error);
 						if (this.viewModel?.model === model) {
 							const failedMessage = provider
-								? localize('chatReadOnlyBanner.continueFailed', "Couldn't move this chat to Copilot. Use Continue in Copilot to try again.")
-								: localize('chatReadOnlyBanner.moveFailed', "Couldn't move this chat to Copilot. Use Move to Copilot to try again.");
+								? localize('chatReadOnlyBanner.continueToAgentFailed', "Couldn't move this chat to the agent. Use Continue with Agent to try again.")
+								: localize('chatReadOnlyBanner.moveToAgentFailed', "Couldn't move this chat to the agent. Use Move to Agent to try again.");
 							if (this.readOnlyBanner) {
 								this.readOnlyBanner.setMessage(failedMessage);
 							} else {

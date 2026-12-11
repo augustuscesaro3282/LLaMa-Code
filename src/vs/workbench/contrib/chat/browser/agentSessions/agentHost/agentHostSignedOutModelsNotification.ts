@@ -6,7 +6,6 @@
 import { disposableTimeout } from '../../../../../../base/common/async.js';
 import { Disposable, DisposableStore, MutableDisposable } from '../../../../../../base/common/lifecycle.js';
 import { Event } from '../../../../../../base/common/event.js';
-import { localize } from '../../../../../../nls.js';
 import { IAgentHostService, protectedResourcesRequireGitHubCopilotSignIn } from '../../../../../../platform/agentHost/common/agentService.js';
 import type { ProtectedResourceMetadata } from '../../../../../../platform/agentHost/common/state/protocol/state.js';
 import { IContextKeyService } from '../../../../../../platform/contextkey/common/contextkey.js';
@@ -17,14 +16,12 @@ import { IAuthenticationService } from '../../../../../services/authentication/c
 import { ChatEntitlement, ChatEntitlementContextKeys, IChatEntitlementService } from '../../../../../services/chat/common/chatEntitlementService.js';
 import { IExtensionService } from '../../../../../services/extensions/common/extensions.js';
 import { hasVisibleByokModelsTargetingSessionType } from '../sessionTypeAvailability.js';
-import { CHAT_SETUP_ACTION_ID } from '../../actions/chatActions.js';
 import { ChatSetupDialogVisibleContext } from '../../chatSetup/chatSetup.js';
-import { ChatInputNotificationActionKind, ChatInputNotificationSeverity, IChatInputNotification, IChatInputNotificationCommandAction, IChatInputNotificationService } from '../../widget/input/chatInputNotificationService.js';
+import { IChatInputNotificationService } from '../../widget/input/chatInputNotificationService.js';
 import { SessionType } from '../../../common/chatSessionsService.js';
-import { MANAGE_CHAT_COMMAND_ID } from '../../../common/constants.js';
 import { COPILOT_VENDOR_ID, ILanguageModelsService } from '../../../common/languageModels.js';
 import { ILanguageModelsConfigurationService } from '../../../common/languageModelsConfiguration.js';
-import { getAgentHostSignInOptions, resolveProtectedResourceAuthenticationState } from './agentHostAuth.js';
+import { resolveProtectedResourceAuthenticationState } from './agentHostAuth.js';
 import { IAgentHostProtectedResourcesService } from './agentHostProtectedResourcesService.js';
 
 const SIGNED_OUT_MODELS_NOTIFICATION_ID = 'agentHost.signedOutModels.copilot';
@@ -79,17 +76,16 @@ export function areLocalModelsLoaded(extensionsRegistered: boolean, configuratio
 }
 
 /**
- * Shows harness-scoped guidance when GitHub Copilot authentication is missing and no usable models are available.
+ * Tracks host authentication and model readiness while clearing the legacy signed-out notice.
  */
 export class AgentHostSignedOutModelsNotificationContribution extends Disposable implements IWorkbenchContribution {
 
 	static readonly ID = 'workbench.contrib.agentHostSignedOutModelsNotification';
 
-	private _notificationKey: string | undefined;
 	private _authenticationSequence = 0;
 	private _pendingAuthenticationKey: string | undefined;
 	/** The last lookup result, keyed by the account and resource it was computed for. */
-	private _copilotAuthentication: { readonly key: string; readonly state: CopilotAuthenticationState | undefined; readonly scopes: readonly string[] } | undefined;
+	private _copilotAuthentication: { readonly key: string; readonly state: CopilotAuthenticationState | undefined } | undefined;
 	/** Startup readiness prevents transient empty catalogs from producing false notifications. */
 	private _accountResolved = false;
 	private _extensionsRegistered = false;
@@ -198,7 +194,7 @@ export class AgentHostSignedOutModelsNotificationContribution extends Disposable
 			return;
 		}
 		this._pendingAuthenticationKey = undefined;
-		this._copilotAuthentication = { key: target.key, state, scopes: target.resource.scopes_supported ?? [] };
+		this._copilotAuthentication = { key: target.key, state };
 		this._update();
 	}
 
@@ -262,52 +258,7 @@ export class AgentHostSignedOutModelsNotificationContribution extends Disposable
 		}
 	}
 
-	private _setNotification(state: SignedOutModelsNotificationState): void {
-		const missingPermissions = state === SignedOutModelsNotificationState.VisibleMissingPermissions;
-		const key = state === SignedOutModelsNotificationState.Visible || missingPermissions
-			? JSON.stringify([state, missingPermissions ? this._copilotAuthentication?.scopes ?? [] : []])
-			: undefined;
-		if (key === this._notificationKey) {
-			return;
-		}
-		this._notificationKey = key;
-		if (key === undefined) {
-			this._chatInputNotificationService.deleteNotification(SIGNED_OUT_MODELS_NOTIFICATION_ID);
-			return;
-		}
-		this._chatInputNotificationService.setNotification(this._createNotification(missingPermissions));
-	}
-
-	private _createNotification(missingPermissions: boolean): IChatInputNotification {
-		const signInAction: IChatInputNotificationCommandAction = {
-			kind: ChatInputNotificationActionKind.Command,
-			label: localize('agentHost.signedOutModels.signIn', "Sign In"),
-			commandId: CHAT_SETUP_ACTION_ID,
-			commandArgs: missingPermissions ? [undefined, getAgentHostSignInOptions(this._copilotAuthentication?.scopes ?? [])] : undefined,
-			primary: missingPermissions ? true : undefined,
-			keepOpen: true,
-		};
-		return {
-			id: SIGNED_OUT_MODELS_NOTIFICATION_ID,
-			severity: ChatInputNotificationSeverity.Info,
-			message: missingPermissions
-				? localize('agentHost.missingPermissions.message', "GitHub Copilot needs additional permissions.")
-				: localize('agentHost.signedOutModels.message', "Choose how you want to use Copilot."),
-			description: missingPermissions
-				? localize('agentHost.missingPermissions.description', "Your GitHub sign-in doesn't grant the access Copilot requires. Sign in again to continue.")
-				: localize('agentHost.signedOutModels.description', "Sign in to use GitHub Copilot models, or add a model with your own API key."),
-			actions: missingPermissions ? [signInAction] : [
-				{
-					kind: ChatInputNotificationActionKind.Command,
-					label: localize('agentHost.signedOutModels.addModels', "Add Models"),
-					commandId: MANAGE_CHAT_COMMAND_ID,
-					keepOpen: true,
-				},
-				signInAction,
-			],
-			dismissible: false,
-			autoDismissOnMessage: false,
-			sessionTypes: [SessionType.AgentHostCopilot],
-		};
+	private _setNotification(_state: SignedOutModelsNotificationState): void {
+		this._chatInputNotificationService.deleteNotification(SIGNED_OUT_MODELS_NOTIFICATION_ID);
 	}
 }

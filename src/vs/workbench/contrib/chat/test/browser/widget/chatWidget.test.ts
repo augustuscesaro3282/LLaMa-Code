@@ -1317,36 +1317,40 @@ suite('ChatWidget', () => {
 			chatSessionsService: { getChatSessionContribution: () => undefined },
 		}) as {
 			_lockedAgent?: { id: string; prefix: string; agentHostProviderId?: string };
-			getWelcomeViewContent(additionalMessage: string): IChatViewWelcomeContent;
+			getWelcomeViewContent(): IChatViewWelcomeContent;
 		};
 		const results = [];
 		const expected = [];
+		const toComparableWelcomeContent = (content: IChatViewWelcomeContent) => ({
+			title: content.title,
+			quickActions: content.quickActions?.map(({ label, prompt }) => ({ label, prompt })),
+		});
 		for (const mode of [ChatModeKind.Agent, ChatModeKind.Ask, ChatModeKind.Edit]) {
 			input.currentModeKind = mode;
 			widget._lockedAgent = undefined;
-			const local = widget.getWelcomeViewContent('Additional welcome message');
+			const local = widget.getWelcomeViewContent();
+			const comparableLocal = toComparableWelcomeContent(local);
 			for (const id of [SessionType.AgentHostCopilot, 'remote-test-copilotcli', 'agent-host-claude']) {
 				widget._lockedAgent = { id, prefix: `@${id} `, agentHostProviderId: id.endsWith('claude') ? 'claude' : 'copilotcli' };
-				results.push(widget.getWelcomeViewContent('Additional welcome message'));
-				expected.push(local);
+				results.push(toComparableWelcomeContent(widget.getWelcomeViewContent()));
+				expected.push(comparableLocal);
 			}
 		}
 		widget._lockedAgent = { id: 'cloud', prefix: '@copilot ' };
-		const cloud = widget.getWelcomeViewContent('Additional welcome message');
+		const cloud = widget.getWelcomeViewContent();
 
 		assert.deepStrictEqual({
 			agentHost: results,
 			cloud: cloud.title,
 		}, {
 			agentHost: expected,
-			cloud: 'Delegate to @copilot ',
+			cloud: 'Your agent is working in the background',
 		});
 	});
 
-	test('switching to an agent-host harness preserves the signed-out welcome and instructions hint', () => {
+	test('switching to an agent-host harness preserves the branded welcome state', () => {
 		const container = dom.$('.chat-welcome-view-container');
 		const contents: IChatViewWelcomeContent[] = [];
-		let instructionsHintCalls = 0;
 		const widget = Object.assign(Object.create(ChatWidget.prototype), {
 			_location: { location: ChatAgentLocation.Chat },
 			_viewModel: { getItems: () => [] },
@@ -1367,10 +1371,6 @@ suite('ChatWidget', () => {
 					});
 				},
 			},
-			_getGenerateInstructionsMessage: () => {
-				instructionsHintCalls++;
-				return 'Generate Agent Instructions';
-			},
 			updateChatViewVisibility: () => { },
 		}) as {
 			_lockedAgent?: { id: string; prefix: string; agentHostProviderId?: string };
@@ -1387,17 +1387,15 @@ suite('ChatWidget', () => {
 
 		assert.deepStrictEqual({
 			contents: contents.map(content => ({ title: content.title, additionalMessage: content.additionalMessage })),
-			instructionsHintCalls,
 			restored: container.textContent,
 		}, {
 			contents: [
-				{ title: 'Build with Agent', additionalMessage: 'Generate Agent Instructions' },
-				{ title: 'Build with Agent', additionalMessage: 'Generate Agent Instructions' },
-				{ title: 'Delegate to @copilot ', additionalMessage: undefined },
-				{ title: 'Build with Agent', additionalMessage: 'Generate Agent Instructions' },
+				{ title: 'What are we building today?', additionalMessage: undefined },
+				{ title: 'What are we building today?', additionalMessage: undefined },
+				{ title: 'Your agent is working in the background', additionalMessage: undefined },
+				{ title: 'What are we building today?', additionalMessage: undefined },
 			],
-			instructionsHintCalls: 3,
-			restored: 'Build with Agent',
+			restored: 'What are we building today?',
 		});
 	});
 

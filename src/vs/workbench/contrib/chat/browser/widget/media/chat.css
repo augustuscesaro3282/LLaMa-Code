@@ -1282,7 +1282,7 @@ have to be updated for changes to the rules above, or to support more deeply nes
  * comes last. Keep them adjacent and in this order.
  */
 .interactive-session .interactive-input-part {
-	--chat-input-radius: var(--vscode-cornerRadius-large);
+	--chat-input-radius: 28px;
 }
 
 .quick-input-widget .interactive-session .interactive-input-part {
@@ -1306,8 +1306,7 @@ have to be updated for changes to the rules above, or to support more deeply nes
 		var(--chat-input-stack-radius-top, var(--chat-input-own-radius))
 		var(--chat-input-own-radius)
 		var(--chat-input-own-radius);
-	padding: 0 6px 6px 6px;
-	/* top padding is inside the editor widget */
+	padding: 8px 12px 10px;
 	width: 100%;
 	position: relative;
 	transition: box-shadow 350ms ease;
@@ -1969,7 +1968,7 @@ have to be updated for changes to the rules above, or to support more deeply nes
 }
 
 .chat-editor-container {
-	padding: 0 0 0 4px;
+	padding: 4px 6px 8px;
 }
 
 /* Enable container query units for placeholder truncation. Scoped to
@@ -2041,7 +2040,7 @@ have to be updated for changes to the rules above, or to support more deeply nes
 	display: flex;
 	align-items: center;
 	gap: 2px;
-	margin-top: 4px;
+	margin-top: 8px;
 }
 
 .interactive-session .chat-secondary-toolbar {

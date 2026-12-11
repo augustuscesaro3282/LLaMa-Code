@@ -202,7 +202,7 @@ export const COLOR_THEME_DARK_INITIAL_COLORS = {
 	'textPreformat.background': '#3C3C3C',
 	'textPreformat.foreground': '#D0D0D0',
 	'textSeparator.foreground': '#21262D',
-	'titleBar.activeBackground': '#181818',
+	'titleBar.activeBackground': '#141414',
 	'titleBar.activeForeground': '#CCCCCC',
 	'titleBar.border': '#2B2B2B',
 	'titleBar.inactiveBackground': '#1F1F1F',
