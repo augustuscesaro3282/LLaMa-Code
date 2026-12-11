@@ -16,8 +16,17 @@
 }
 
 .monaco-workbench .part.sidebar > .title,
-.monaco-workbench .part.sidebar > .content {
+.monaco-workbench .part.sidebar > .content,
+.monaco-workbench .part.sidebar .pane > .pane-header,
+.monaco-workbench .part.sidebar .collapsible.header,
+.monaco-workbench .part.sidebar .extensions-viewlet > .header,
+.monaco-workbench .part.sidebar .extensions-viewlet > .header > .extensions-search-container > .suggest-input-container {
 	background-color: var(--vscode-editor-background) !important;
+}
+
+.monaco-workbench .part.sidebar .suggest-input-placeholder {
+	background-color: transparent !important;
+	color: var(--vscode-input-placeholderForeground) !important;
 }
 
 /* Sidebar views and their trees otherwise paint their own list/sidebar token
@@ -28,7 +37,10 @@
 .monaco-workbench .part.sidebar .tree-explorer-viewlet-tree-view,
 .monaco-workbench .part.sidebar .customview-tree,
 .monaco-workbench .part.sidebar .search-view,
-.monaco-workbench .part.sidebar .monaco-list {
+.monaco-workbench .part.sidebar .monaco-list,
+.monaco-workbench .part.sidebar .monaco-list-rows,
+.monaco-workbench .part.sidebar .monaco-scrollable-element,
+.monaco-workbench .part.sidebar .monaco-tree {
 	background-color: var(--vscode-editor-background) !important;
 }
 

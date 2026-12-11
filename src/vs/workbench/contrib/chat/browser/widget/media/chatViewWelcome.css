@@ -42,7 +42,8 @@
 /* Container for ChatViewPane welcome view */
 .pane-body > .chat-view-welcome {
 	flex-direction: column;
-	justify-content: flex-start;
+	justify-content: center;
+	align-items: flex-start;
 	overflow: hidden;
 	height: 100%;
 	display: none;
@@ -95,6 +96,8 @@ div.chat-welcome-view {
 	flex-direction: column;
 	align-items: flex-start;
 	padding: 12px 8px;
+	width: 100%;
+	max-width: 760px;
 
 	& > .chat-welcome-view-icon {
 		min-height: 40px;
@@ -102,21 +105,21 @@ div.chat-welcome-view {
 
 	& > .chat-welcome-view-icon .codicon {
 		color: var(--vscode-descriptionForeground);
-		font-size: 40px;
-		margin-bottom: 24px;
+		font-size: 32px;
+		margin-bottom: 16px;
 	}
 
 	& > .chat-welcome-view-icon.custom-icon {
-		width: 40px;
-		height: 40px;
+		width: 32px;
+		height: 32px;
 		mask-size: contain;
 		-webkit-mask-size: contain;
 		margin-bottom: 16px;
 	}
 
 	& > .chat-welcome-view-icon.custom-icon {
-		mask-size: 40px;
-		-webkit-mask-size: 40px;
+		mask-size: 32px;
+		-webkit-mask-size: 32px;
 	}
 
 	& > .chat-welcome-view-icon.large-icon {
@@ -238,22 +241,32 @@ div.chat-welcome-view {
 	flex-wrap: wrap;
 	align-items: center;
 	justify-content: flex-start;
-	gap: 10px;
+	gap: 8px;
 	width: 100%;
 	max-width: 760px;
-	margin-top: 28px;
+	margin-top: 20px;
 }
 
 .chat-welcome-view-quick-action {
-	min-height: 40px;
-	padding: 8px 16px;
+	min-height: 34px;
+	padding: 6px 12px;
 	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 16%, transparent);
 	border-radius: var(--vscode-cornerRadius-circle);
 	background: color-mix(in srgb, var(--vscode-input-background) 72%, transparent);
 	color: var(--vscode-foreground);
 	font: inherit;
+	font-size: 12px;
 	cursor: pointer;
 	transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.chat-welcome-view-quick-action-icon {
+	display: inline-flex;
+	align-items: center;
+	font-size: 13px;
 }
 
 .chat-welcome-view-quick-action:hover {

@@ -12,6 +12,7 @@ import { IMouseWheelEvent } from '../../../../../base/browser/mouseEvent.js';
 import { disposableTimeout, timeout } from '../../../../../base/common/async.js';
 import { CancellationToken, CancellationTokenSource } from '../../../../../base/common/cancellation.js';
 import { Codicon } from '../../../../../base/common/codicons.js';
+import { ThemeIcon } from '../../../../../base/common/themables.js';
 import { FileAccess, Schemas } from '../../../../../base/common/network.js';
 import { toErrorMessage } from '../../../../../base/common/errorMessage.js';
 import { CancellationError, ErrorNoTelemetry, isCancellationError } from '../../../../../base/common/errors.js';
@@ -1810,11 +1811,11 @@ export class ChatWidget extends Disposable implements IChatWidget {
 			message: '',
 			icon: FileAccess.asBrowserUri('vs/workbench/contrib/welcomeGettingStarted/browser/media/meta-ai-logo.svg'),
 			quickActions: [
-				{ label: localize('chatQuickAction.buildFeature', "Build a feature"), prompt: localize('chatQuickAction.buildFeaturePrompt', "Help me implement a feature. Inspect the existing code and follow the project's patterns.") },
-				{ label: localize('chatQuickAction.reviewCode', "Review code"), prompt: localize('chatQuickAction.reviewCodePrompt', "Review the current code for bugs, edge cases, and regressions. Report findings with file and line references.") },
-				{ label: localize('chatQuickAction.writeTests', "Write unit tests"), prompt: localize('chatQuickAction.writeTestsPrompt', "Write focused unit tests for the current code, following the repository's test conventions.") },
-				{ label: localize('chatQuickAction.fixBug', "Fix a bug"), prompt: localize('chatQuickAction.fixBugPrompt', "Help me find and fix a bug. Inspect the related code and add a regression test.") },
-				{ label: localize('chatQuickAction.explainCode', "Explain code"), prompt: localize('chatQuickAction.explainCodePrompt', "Explain how the selected code or current workspace flow works, step by step.") },
+				{ icon: Codicon.lightbulbSparkleAutofix, label: localize('chatQuickAction.buildFeature', "Build a feature"), prompt: localize('chatQuickAction.buildFeaturePrompt', "Help me implement a feature. Inspect the existing code and follow the project's patterns.") },
+				{ icon: ThemeIcon.fromId('search'), label: localize('chatQuickAction.reviewCode', "Review code"), prompt: localize('chatQuickAction.reviewCodePrompt', "Review the current code for bugs, edge cases, and regressions. Report findings with file and line references.") },
+				{ icon: ThemeIcon.fromId('beaker'), label: localize('chatQuickAction.writeTests', "Write unit tests"), prompt: localize('chatQuickAction.writeTestsPrompt', "Write focused unit tests for the current code, following the repository's test conventions.") },
+				{ icon: ThemeIcon.fromId('bug'), label: localize('chatQuickAction.fixBug', "Fix a bug"), prompt: localize('chatQuickAction.fixBugPrompt', "Help me find and fix a bug. Inspect the related code and add a regression test.") },
+				{ icon: ThemeIcon.fromId('book'), label: localize('chatQuickAction.explainCode', "Explain code"), prompt: localize('chatQuickAction.explainCodePrompt', "Explain how the selected code or current workspace flow works, step by step.") },
 			],
 			onQuickActionSelected: prompt => {
 				this.input.setValue(prompt, false);

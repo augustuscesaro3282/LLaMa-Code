@@ -127,7 +127,7 @@ export interface IChatViewWelcomeContent {
 	tips?: IMarkdownString;
 	readonly inputPart?: HTMLElement;
 	readonly useLargeIcon?: boolean;
-	readonly quickActions?: readonly { readonly label: string; readonly prompt: string }[];
+	readonly quickActions?: readonly { readonly label: string; readonly prompt: string; readonly icon?: ThemeIcon }[];
 	readonly onQuickActionSelected?: (prompt: string) => void;
 }
 
@@ -195,7 +195,12 @@ export class ChatViewWelcomePart extends Disposable {
 				for (const action of content.quickActions) {
 					const button = dom.append(quickActions, $('button.chat-welcome-view-quick-action'));
 					button.setAttribute('type', 'button');
-					button.textContent = action.label;
+					if (action.icon) {
+						const icon = dom.append(button, $('.chat-welcome-view-quick-action-icon'));
+						icon.setAttribute('aria-hidden', 'true');
+						icon.appendChild(renderIcon(action.icon));
+					}
+					dom.append(button, $('span.chat-welcome-view-quick-action-label', undefined, action.label));
 					this._register(dom.addStandardDisposableListener(button, dom.EventType.CLICK, () => content.onQuickActionSelected?.(action.prompt)));
 				}
 			}

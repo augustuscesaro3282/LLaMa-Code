@@ -1543,6 +1543,12 @@ have to be updated for changes to the rules above, or to support more deeply nes
 	background: var(--vscode-button-hoverBackground);
 }
 
+.interactive-session .chat-input-toolbars > .chat-execute-toolbar .monaco-action-bar .action-item.chat-submit-button.disabled > .action-label,
+.interactive-session .chat-input-toolbars > .chat-execute-toolbar .monaco-action-bar :is(.action-item, .action-container).chat-submit-button.labeled.disabled {
+	background: color-mix(in srgb, var(--vscode-button-background) 16%, var(--vscode-editor-background));
+	color: var(--vscode-descriptionForeground) !important;
+}
+
 /* A host-provided label (for example "Run 3 Attempts") shares the button surface. */
 .interactive-session .chat-input-toolbars > .chat-execute-toolbar .monaco-action-bar :is(.action-item, .action-container).chat-submit-button.labeled {
 	display: flex;

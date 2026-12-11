@@ -1236,6 +1236,8 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 				readOnlyBannerAtTop: true,
 				renderFollowups: true,
 				renderArtifactsWidget: false,
+				renderStatusToolbar: false,
+				inputPlaceholder: localize('chat.view.inputPlaceholder', "Ask LLaMa Code"),
 				customizationMigrationNotice: {
 					workspace: this.aiCustomizationWorkspaceService.activeProjectRoot,
 					onDidChangeAvailability: available => this.customizationMigrationsAvailable.set(available, undefined),
