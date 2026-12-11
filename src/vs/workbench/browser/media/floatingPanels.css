@@ -53,19 +53,12 @@
 	color: var(--vscode-surface-foreground);
 }
 
-/*
- * The primary side bar meets the activity bar rail flush, so the two read as one connected
- * surface: the facing edge drops its gap and its rounded corners, and gives up its border so
- * the rail's own facing border is the single hairline seam. The rail has to be the one that
- * draws it — otherwise its visible interior would run past its transparent edge to the side
- * bar's border, leaving an odd number of pixels around the icon column and pushing the items
- * 1px off-center. Kept in sync with `getFloatingPaneCompositeHorizontalMargins`.
- */
+/* Keep the Explorer card inset from the activity rail so its full left border and
+ * rounded corners remain visible. The inset is mirrored in layoutService.ts. */
 .monaco-workbench.floating-panels:not(.noactivitybar) .part.sidebar.left {
-	--modern-ui-floating-card-seam-left-color: transparent;
-	margin-left: var(--modern-ui-floating-card-inner-margin);
-	border-top-left-radius: 0;
-	border-bottom-left-radius: 0;
+	margin-left: var(--modern-ui-floating-card-margin);
+	border-top-left-radius: var(--vscode-primarySideBar-cornerRadius, var(--vscode-cornerRadius-large));
+	border-bottom-left-radius: var(--vscode-primarySideBar-cornerRadius, var(--vscode-cornerRadius-large));
 }
 
 .monaco-workbench.floating-panels:not(.noactivitybar) .part.sidebar.right {

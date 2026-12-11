@@ -288,13 +288,9 @@ export function getFloatingPaneCompositeHorizontalMargins(layoutService: IWorkbe
 	const margin = getFloatingPanelMargin(layoutService);
 	const outerMargin = getFloatingPanelOuterMargin(layoutService);
 
-	// The primary side bar meets the activity bar rail flush so the two read as one connected
-	// surface. Only a left-positioned side bar needs this explicitly; on the right the seam is
-	// the side bar's trailing edge, which already uses the inner margin.
-	const meetsActivityBarRail = partId === Parts.SIDEBAR_PART
-		&& layoutService.getSideBarPosition() === Position.LEFT
-		&& layoutService.isVisible(Parts.ACTIVITYBAR_PART);
-	const leading = meetsActivityBarRail ? FLOATING_PANEL_INNER_MARGIN : margin;
+	// Keep a full inset between the activity rail and primary sidebar so the sidebar card's
+	// rounded leading edge remains visible instead of sharing a seam with the rail.
+	const leading = margin;
 
 	const panelMeetsRightActivityBar = partId === Parts.PANEL_PART
 		&& isHorizontal(layoutService.getPanelPosition())
